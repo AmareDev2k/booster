@@ -5,9 +5,9 @@
         xmlns:local="clr-namespace:Amare"
         Title="Amare-Booster"
         Icon="pack://application:,,,/Amare-Booster;component/assets/amare.ico"
-        Width="760"
+        Width="940"
         SizeToContent="Height"
-        MinHeight="520"
+        MinHeight="540"
         MaxHeight="820"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
@@ -20,7 +20,7 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="52"
+        <shell:WindowChrome CaptionHeight="48"
                             GlassFrameThickness="0"
                             CornerRadius="0"
                             ResizeBorderThickness="0" />
@@ -30,35 +30,140 @@
             BorderBrush="{StaticResource WindowEdgeBrush}"
             BorderThickness="1">
         <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="52" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="168" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <!-- Top Integrated Glass Chrome -->
-            <Grid Grid.Row="0" Margin="24,0,14,0">
+            <!-- Slim Smoked-Glass Left Navigation Rail -->
+            <Border Grid.Column="0"
+                    Background="#94080B12"
+                    BorderBrush="#1AFFFFFF"
+                    BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="48" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="16,0,12,0"
+                                IsHitTestVisible="False">
+                        <Image Source="pack://application:,,,/Amare-Booster;component/assets/amare.ico"
+                               Width="20"
+                               Height="20"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               Margin="0,0,9,0" />
+                        <TextBlock Text="Amare-Booster"
+                                   FontSize="13.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource InkPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Margin="12,14,12,0">
+                        <Button x:Name="RailSessionButton"
+                                Style="{StaticResource RailNavActiveStyle}"
+                                Click="OnRailSessionClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M 8,1 A 7,7 0 1 1 7.99,1 Z M 8,4.2 L 8,8 L 10.6,9.5"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.5"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="16"
+                                      Height="16"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0"
+                                      SnapsToDevicePixels="False" />
+                                <TextBlock Text="Session" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="RailGraphicsButton"
+                                Style="{StaticResource RailNavButtonStyle}"
+                                Margin="0,6,0,0"
+                                Click="OnRailGraphicsClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M 1.5,3.5 H 14.5 V 12.5 H 1.5 Z M 4.5,6.5 A 1.5,1.5 0 1 1 4.49,6.5 Z M 10.5,6.5 L 12.5,6.5 M 10.5,9.5 L 12.5,9.5"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.4"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="16"
+                                      Height="16"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0"
+                                      SnapsToDevicePixels="False" />
+                                <TextBlock Text="Graphics" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Border Grid.Row="3"
+                            Margin="12,0,12,16"
+                            CornerRadius="12"
+                            Background="#0EFFFFFF"
+                            BorderBrush="#1AFFFFFF"
+                            BorderThickness="1"
+                            Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="WINDOWS STATE"
+                                       FontSize="9.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource InkMutedBrush}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <Ellipse x:Name="RailStatusDot"
+                                         Width="8"
+                                         Height="8"
+                                         VerticalAlignment="Center"
+                                         Fill="#6C788B"
+                                         Margin="0,1,8,0" />
+                                <TextBlock x:Name="RailStatusText"
+                                           Text="Standby"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource InkPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock x:Name="RailAttachedText"
+                                       Text="0 players attached"
+                                       FontSize="11"
+                                       Foreground="{StaticResource InkSecondaryBrush}"
+                                       Margin="0,3,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Right Main Workspace Container -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="48" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Top Integrated Glass Chrome -->
+                <Grid Grid.Row="0" Margin="20,0,14,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center"
-                            IsHitTestVisible="False">
-                    <Image Source="pack://application:,,,/Amare-Booster;component/assets/amare.ico"
-                           Width="20"
-                           Height="20"
-                           RenderOptions.BitmapScalingMode="HighQuality"
-                           Margin="0,0,10,0" />
-                    <TextBlock Text="Amare-Booster"
-                               FontSize="14"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource InkPrimaryBrush}"
-                               VerticalAlignment="Center" />
-                </StackPanel>
+                <TextBlock x:Name="WorkspaceTitleText"
+                           Grid.Column="0"
+                           Text="Windows Emulator Session"
+                           FontSize="14.5"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource InkPrimaryBrush}"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False" />
 
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
@@ -68,7 +173,7 @@
                               Content="Animations"
                               Style="{StaticResource GlassToggleSwitchStyle}"
                               ToolTip="Animate this window. The initial setting follows Windows."
-                              Margin="0,0,14,0" />
+                              Margin="0,0,12,0" />
 
                     <Button x:Name="FpsHelpButton"
                             Content="FPS setup"
@@ -112,170 +217,547 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Focal Session Stage -->
-            <Border x:Name="SessionStageBorder"
-                    Grid.Row="1"
-                    MinHeight="164"
-                    Margin="24,4,24,10"
-                    CornerRadius="20"
-                    ClipToBounds="True"
-                    Background="{StaticResource GlassSurfaceBrush}"
-                    BorderBrush="{StaticResource GlassEdgeBrush}"
-                    BorderThickness="1">
-                <Grid>
-                    <!-- Active subtle ambient radial glass wash (zero blur shader) -->
-                    <Border x:Name="ActiveGlassGlow"
-                            Opacity="0"
-                            IsHitTestVisible="False">
-                        <Border.Background>
-                            <RadialGradientBrush Center="0.5,0.18" GradientOrigin="0.5,0.12" RadiusX="0.78" RadiusY="0.82">
-                                <GradientStop Color="#3B38BDF8" Offset="0" />
-                                <GradientStop Color="#1438BDF8" Offset="0.54" />
-                                <GradientStop Color="#0038BDF8" Offset="1" />
-                            </RadialGradientBrush>
-                        </Border.Background>
+                <!-- Main Focal Workspace Row (switches cleanly between Session Overview and Graphics Details Panel) -->
+                <Grid Grid.Row="1" Margin="18,4,20,10">
+                    <!-- Session Overview: Left Circular Focal Ring + Right Stacked Status Strips -->
+                    <Grid x:Name="SessionOverviewGrid" Height="326" Visibility="Visible">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.05*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="1.08*" />
+                        </Grid.ColumnDefinitions>
+
+                    <!-- Left Column: Focal Circular Smoked-Glass Status Stage -->
+                    <Border x:Name="SessionStageBorder"
+                            Grid.Column="0"
+                            CornerRadius="20"
+                            ClipToBounds="True"
+                            Background="{StaticResource GlassSurfaceBrush}"
+                            BorderBrush="{StaticResource GlassEdgeBrush}"
+                            BorderThickness="1">
+                        <Grid>
+                            <!-- Active subtle ambient radial glass wash (zero blur shader) -->
+                            <Border x:Name="ActiveGlassGlow"
+                                    Opacity="0"
+                                    IsHitTestVisible="False">
+                                <Border.Background>
+                                    <RadialGradientBrush Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.72" RadiusY="0.72">
+                                        <GradientStop Color="#4238BDF8" Offset="0" />
+                                        <GradientStop Color="#1838BDF8" Offset="0.55" />
+                                        <GradientStop Color="#0038BDF8" Offset="1" />
+                                    </RadialGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <!-- Thin top glass-edge sheen -->
+                            <Border Height="1"
+                                    VerticalAlignment="Top"
+                                    Background="{StaticResource GlassTopSheenBrush}"
+                                    IsHitTestVisible="False" />
+
+                            <StackPanel VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Margin="20,14">
+                                <!-- Circular Smoked-Glass Status Ring -->
+                                <Grid Width="188" Height="188" HorizontalAlignment="Center">
+                                    <Ellipse x:Name="SessionOuterHaloRing"
+                                             Width="188"
+                                             Height="188"
+                                             Stroke="#1AFFFFFF"
+                                             StrokeThickness="1" />
+
+                                    <Ellipse x:Name="SessionTrackRing"
+                                             Width="170"
+                                             Height="170"
+                                             Stroke="#22FFFFFF"
+                                             StrokeThickness="7" />
+
+                                    <Ellipse x:Name="SessionAccentRing"
+                                             Width="170"
+                                             Height="170"
+                                             Stroke="{StaticResource AccentBrush}"
+                                             StrokeThickness="2.5"
+                                             StrokeDashArray="16 10"
+                                             Opacity="0"
+                                             RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform>
+                                            <RotateTransform x:Name="SessionRingRotation" Angle="0" />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+
+                                    <Border x:Name="SessionDiscBorder"
+                                            Width="144"
+                                            Height="144"
+                                            CornerRadius="72"
+                                            Background="#DE0D121C"
+                                            BorderBrush="{StaticResource GlassEdgeBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel x:Name="FocalContentPanel"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Center"
+                                                    Margin="10">
+                                            <StackPanel.RenderTransform>
+                                                <TranslateTransform x:Name="FocalSlide" Y="0" />
+                                            </StackPanel.RenderTransform>
+
+                                            <StackPanel Orientation="Horizontal"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
+                                                <Ellipse x:Name="StatusDot"
+                                                         Width="8"
+                                                         Height="8"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,1,6,0"
+                                                         Fill="#6C788B" />
+                                                <TextBlock Text="SESSION STATE"
+                                                           FontSize="9.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource InkMutedBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+
+                                            <TextBlock x:Name="HeadlineText"
+                                                       Text="Ready to boost"
+                                                       FontSize="16.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource InkPrimaryBrush}"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       MaxWidth="122"
+                                                       Margin="0,5,0,0"
+                                                       HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock x:Name="DetailText"
+                                           Text="Start a session to prioritize your emulator in Windows."
+                                           FontSize="12"
+                                           Foreground="{StaticResource InkSecondaryBrush}"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           MaxWidth="320"
+                                           Margin="0,10,0,0"
+                                           HorizontalAlignment="Center" />
+
+                                <Button x:Name="BoostButton"
+                                        Content="Start boost"
+                                        Style="{StaticResource PrimaryCtaStyle}"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,12,0,0"
+                                        Click="OnBoostClick" />
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
-                    <!-- Thin top glass-edge sheen -->
-                    <Border Height="1"
-                            VerticalAlignment="Top"
-                            Background="{StaticResource GlassTopSheenBrush}"
-                            IsHitTestVisible="False" />
+                    <!-- Right Column: Three Stacked Smoked-Glass Status Cards -->
+                    <Grid Grid.Column="2" VerticalAlignment="Stretch">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-                    <StackPanel VerticalAlignment="Center"
-                                HorizontalAlignment="Center"
-                                Margin="28,16">
-                        <StackPanel x:Name="FocalContentPanel"
-                                    HorizontalAlignment="Center">
-                            <StackPanel.RenderTransform>
-                                <TranslateTransform x:Name="FocalSlide" Y="0" />
-                            </StackPanel.RenderTransform>
+                        <!-- Card 1: Virtualization & CPU Scheduling -->
+                        <Border Grid.Row="0"
+                                CornerRadius="16"
+                                ClipToBounds="True"
+                                Background="{StaticResource GlassStripBrush}"
+                                BorderBrush="{StaticResource GlassEdgeBrush}"
+                                BorderThickness="1">
+                            <Grid Margin="16,11,16,11" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Orientation="Horizontal"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center">
-                                <Ellipse x:Name="StatusDot"
-                                         Width="10"
-                                         Height="10"
-                                         VerticalAlignment="Center"
-                                         Margin="0,2,12,0"
-                                         Fill="#64748B" />
-                                <TextBlock x:Name="HeadlineText"
-                                           Text="Ready to boost"
-                                           FontSize="30"
+                                <Border Grid.Row="0" Grid.RowSpan="4" Grid.Column="0"
+                                        Width="34"
+                                        Height="34"
+                                        CornerRadius="10"
+                                        Background="#12FFFFFF"
+                                        BorderBrush="#1EFFFFFF"
+                                        BorderThickness="1"
+                                        VerticalAlignment="Top"
+                                        Margin="0,2,12,0">
+                                    <Path Data="M 4,4 H 12 V 12 H 4 Z M 6,1 V 4 M 10,1 V 4 M 6,12 V 15 M 10,12 V 15 M 1,6 H 4 M 1,10 H 4 M 12,6 H 15 M 12,10 H 15"
+                                          Stroke="{StaticResource InkSecondaryBrush}"
+                                          StrokeThickness="1.3"
+                                          Width="16"
+                                          Height="16"
+                                          Stretch="None"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          SnapsToDevicePixels="False" />
+                                </Border>
+
+                                <TextBlock Grid.Row="0" Grid.Column="1"
+                                           Text="Virtualization &amp; Scheduling"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource InkPrimaryBrush}" />
+
+                                <Grid Grid.Row="1" Grid.Column="1" Margin="0,5,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="VT-x / AMD-V" Style="{StaticResource TelemetryLabelStyle}" />
+                                    <TextBlock x:Name="VirtualizationText"
+                                               Grid.Column="1"
+                                               Text="Checking…"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource InkPrimaryBrush}"
+                                               HorizontalAlignment="Right"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="Windows hardware virtualization status." />
+                                </Grid>
+
+                                <Grid Grid.Row="2" Grid.Column="1" Margin="0,3,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="CPU priority" Style="{StaticResource TelemetryLabelStyle}" />
+                                    <TextBlock x:Name="PriorityText"
+                                               Grid.Column="1"
+                                               Text="Standby"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource InkSecondaryBrush}"
+                                               HorizontalAlignment="Right"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
+
+                                <Grid Grid.Row="3" Grid.Column="1" Margin="0,3,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Execution speed" Style="{StaticResource TelemetryLabelStyle}" />
+                                    <TextBlock x:Name="PowerText"
+                                               Grid.Column="1"
+                                               Text="Standby"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource InkSecondaryBrush}"
+                                               HorizontalAlignment="Right"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Card 2: Emulator Target -->
+                        <Border Grid.Row="2"
+                                CornerRadius="16"
+                                ClipToBounds="True"
+                                Background="{StaticResource GlassStripBrush}"
+                                BorderBrush="{StaticResource GlassEdgeBrush}"
+                                BorderThickness="1">
+                            <Grid Margin="16,10,14,10" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
+                                        Width="34"
+                                        Height="34"
+                                        CornerRadius="10"
+                                        Background="#12FFFFFF"
+                                        BorderBrush="#1EFFFFFF"
+                                        BorderThickness="1"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,12,0">
+                                    <Path Data="M 1.5,2.5 H 14.5 V 11 H 1.5 Z M 5.5,14 H 10.5 M 8,11 V 14"
+                                          Stroke="{StaticResource InkSecondaryBrush}"
+                                          StrokeThickness="1.3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Width="16"
+                                          Height="16"
+                                          Stretch="None"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          SnapsToDevicePixels="False" />
+                                </Border>
+
+                                <TextBlock Grid.Row="0" Grid.Column="1"
+                                           Text="Emulator"
+                                           Style="{StaticResource TelemetryLabelStyle}"
+                                           VerticalAlignment="Center" />
+
+                                <Button x:Name="ChoosePlayerButton"
+                                        Grid.Row="0" Grid.Column="2"
+                                        Content="Choose player…"
+                                        Style="{StaticResource CompactGlassButtonStyle}"
+                                        VerticalAlignment="Center"
+                                        Click="OnChoosePlayerClick" />
+
+                                <TextBlock x:Name="TargetText"
+                                           Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                           Text="BlueStacks / MSI App Player"
+                                           FontSize="12.5"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource InkPrimaryBrush}"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,4,0,0" />
+                            </Grid>
+                        </Border>
 
-                            <TextBlock x:Name="DetailText"
-                                       Text="Start a session to prioritize your emulator in Windows."
-                                       FontSize="13.5"
-                                       Foreground="{StaticResource InkSecondaryBrush}"
-                                       TextAlignment="Center"
-                                       TextWrapping="Wrap"
-                                       MaxWidth="470"
-                                       Margin="0,8,0,0"
-                                       HorizontalAlignment="Center" />
-                        </StackPanel>
+                        <!-- Card 3: Graphics Summary + On-Demand Graphics Details Trigger -->
+                        <Border Grid.Row="4"
+                                CornerRadius="16"
+                                ClipToBounds="True"
+                                Background="{StaticResource GlassStripBrush}"
+                                BorderBrush="{StaticResource GlassEdgeBrush}"
+                                BorderThickness="1">
+                            <Grid Margin="16,10,14,10" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                        <Button x:Name="BoostButton"
-                                Content="Start boost"
-                                Style="{StaticResource PrimaryCtaStyle}"
-                                HorizontalAlignment="Center"
-                                Margin="0,16,0,0"
-                                Click="OnBoostClick" />
-                    </StackPanel>
-                </Grid>
-            </Border>
+                                <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
+                                        Width="34"
+                                        Height="34"
+                                        CornerRadius="10"
+                                        Background="#12FFFFFF"
+                                        BorderBrush="#1EFFFFFF"
+                                        BorderThickness="1"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,12,0">
+                                    <Path Data="M 1.5,4 H 14.5 V 12 H 1.5 Z M 5,8 A 1.8,1.8 0 1 1 4.99,8 Z M 10,6.5 H 12.5 M 10,9.5 H 12.5"
+                                          Stroke="{StaticResource AccentBrush}"
+                                          StrokeThickness="1.3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Width="16"
+                                          Height="16"
+                                          Stretch="None"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          SnapsToDevicePixels="False" />
+                                </Border>
 
-            <!-- Unified Smoked-Glass Telemetry & Target Deck -->
-            <Border Grid.Row="2"
-                    Margin="24,0,24,10"
-                    CornerRadius="16"
-                    ClipToBounds="True"
-                    Background="{StaticResource GlassStripBrush}"
-                    BorderBrush="{StaticResource GlassEdgeBrush}"
-                    BorderThickness="1">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="1" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.45*" />
-                        <ColumnDefinition Width="1" />
-                        <ColumnDefinition Width="1*" />
-                    </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <TextBlock Text="Graphics" Style="{StaticResource TelemetryLabelStyle}" />
+                                    <TextBlock x:Name="GraphicsSubtleHintText"
+                                               Text="D3D11 queried on demand"
+                                               FontSize="10.5"
+                                               Foreground="{StaticResource InkMutedBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,1,0,0" />
+                                </StackPanel>
 
-                    <Border Grid.Row="0"
-                            Grid.ColumnSpan="3"
-                            Height="1"
-                            VerticalAlignment="Top"
-                            Background="{StaticResource GlassTopSheenBrush}"
-                            IsHitTestVisible="False" />
+                                <Button x:Name="GraphicsDetailsButton"
+                                        Grid.Row="0" Grid.Column="2"
+                                        Content="Graphics details"
+                                        Style="{StaticResource CompactGlassButtonStyle}"
+                                        VerticalAlignment="Center"
+                                        Click="OnOpenGraphicsClick" />
 
-                    <Grid Grid.Row="0" Grid.Column="0" Margin="20,12,18,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <TextBlock Text="Emulator" Style="{StaticResource TelemetryLabelStyle}" />
-                            <TextBlock x:Name="TargetText"
-                                       Text="BlueStacks / MSI App Player"
-                                       Style="{StaticResource TelemetryValueStyle}"
-                                       Margin="0,3,0,0" />
-                        </StackPanel>
-                        <Button x:Name="ChoosePlayerButton"
-                                Grid.Column="1"
-                                Content="Choose player…"
-                                Style="{StaticResource GlassButtonStyle}"
-                                Height="30"
-                                Padding="13,0"
-                                VerticalAlignment="Center"
-                                Click="OnChoosePlayerClick" />
+                                <TextBlock x:Name="GraphicsSummaryText"
+                                           Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                           Text="Enumerating DXGI adapters…"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource InkPrimaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                            </Grid>
+                        </Border>
                     </Grid>
-
-                    <Rectangle Grid.Row="0" Grid.RowSpan="3" Grid.Column="1"
-                               Width="1"
-                               Fill="{StaticResource HairlineDividerBrush}" />
-
-                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="20,12,20,12" VerticalAlignment="Center">
-                        <TextBlock Text="Virtualization (VT-x / AMD-V)" Style="{StaticResource TelemetryLabelStyle}" />
-                        <TextBlock x:Name="VirtualizationText"
-                                   Text="Checking…"
-                                   Style="{StaticResource TelemetryValueStyle}"
-                                   ToolTip="Windows hardware virtualization status. See the README for status meanings."
-                                   Margin="0,3,0,0" />
-                    </StackPanel>
-
-                    <Rectangle Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
-                               Height="1"
-                               Fill="#14FFFFFF" />
-
-                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="20,12,18,12" VerticalAlignment="Center">
-                        <TextBlock Text="CPU scheduling" Style="{StaticResource TelemetryLabelStyle}" />
-                        <TextBlock x:Name="PriorityText"
-                                   Text="Standby"
-                                   Style="{StaticResource TelemetryValueStyle}"
-                                   Margin="0,3,0,0" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="20,12,20,12" VerticalAlignment="Center">
-                        <TextBlock Text="Execution speed" Style="{StaticResource TelemetryLabelStyle}" />
-                        <TextBlock x:Name="PowerText"
-                                   Text="Standby"
-                                   Style="{StaticResource TelemetryValueStyle}"
-                                   Margin="0,3,0,0" />
-                    </StackPanel>
                 </Grid>
-            </Border>
 
-            <!-- Temp Cleanup Deck (Two Compact Roots + Integrated Eligible Preview) -->
-            <Border Grid.Row="3"
-                    Margin="24,0,24,16"
+                <!-- On-Demand Graphics Details Panel (Replaces Session Overview cleanly without gameplay polling) -->
+                <Border x:Name="GraphicsDetailsPanel"
+                        Visibility="Collapsed"
+                        MinHeight="326"
+                        CornerRadius="20"
+                        ClipToBounds="True"
+                        Background="{StaticResource GlassSurfaceBrush}"
+                        BorderBrush="{StaticResource GlassEdgeBrush}"
+                        BorderThickness="1">
+                    <Grid>
+                        <Border Height="1"
+                                VerticalAlignment="Top"
+                                Background="{StaticResource GlassTopSheenBrush}"
+                                IsHitTestVisible="False" />
+
+                        <StackPanel Margin="20,14,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                                    <TextBlock Text="Graphics adapters &amp; Direct3D support"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource InkPrimaryBrush}" />
+                                    <TextBlock x:Name="GraphicsPanelSubtitleText"
+                                               Text="Enumerated via dxgi.dll; Direct3D 11 feature levels queried on demand and cached (zero gameplay polling)."
+                                               FontSize="11.5"
+                                               Foreground="{StaticResource InkSecondaryBrush}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button x:Name="RefreshGraphicsButton"
+                                            Content="Re-query"
+                                            Style="{StaticResource CompactGlassButtonStyle}"
+                                            ToolTip="Clear feature-level cache and re-query DXGI + Direct3D 11"
+                                            Margin="0,0,8,0"
+                                            Click="OnRefreshGraphicsClick" />
+                                    <Button x:Name="CloseGraphicsButton"
+                                            Content="Close"
+                                            Style="{StaticResource GlassButtonStyle}"
+                                            Height="28"
+                                            Padding="14,0"
+                                            Click="OnCloseGraphicsClick" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border CornerRadius="10"
+                                    Background="#10FFFFFF"
+                                    BorderBrush="#22FFFFFF"
+                                    BorderThickness="1"
+                                    Padding="12,8"
+                                    Margin="0,10,0,10">
+                                <TextBlock x:Name="GraphicsAssignmentText"
+                                           Text="Checking DXGI adapters…"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource InkPrimaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <ScrollViewer MaxHeight="248"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="GraphicsAdaptersList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="12"
+                                                    Background="#A60D1119"
+                                                    BorderBrush="#22FFFFFF"
+                                                    BorderThickness="1"
+                                                    Padding="14,10"
+                                                    Margin="0,0,0,8">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0"
+                                                                   Text="{Binding Name}"
+                                                                   FontSize="13"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource InkPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip="{Binding Name}"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding VendorDeviceLabel}"
+                                                                   FontSize="10.5"
+                                                                   Foreground="{StaticResource InkMutedBrush}"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="10,1,10,0" />
+                                                        <Border Grid.Column="2"
+                                                                CornerRadius="5"
+                                                                Padding="7,2"
+                                                                Background="#1A7DD3FC"
+                                                                BorderBrush="#407DD3FC"
+                                                                BorderThickness="1">
+                                                            <TextBlock Text="{Binding AdapterKindLabel}"
+                                                                       FontSize="10"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource InkPrimaryBrush}" />
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <Grid Margin="0,8,0,6">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="1.25*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                            <TextBlock Text="Dedicated video memory"
+                                                                       FontSize="10.5"
+                                                                       Foreground="{StaticResource InkSecondaryBrush}" />
+                                                            <TextBlock Text="{Binding DedicatedVideoMemoryDisplay}"
+                                                                       FontSize="12.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource InkPrimaryBrush}"
+                                                                       Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                            <TextBlock Text="Shared memory limit"
+                                                                       FontSize="10.5"
+                                                                       Foreground="{StaticResource InkSecondaryBrush}" />
+                                                            <TextBlock Text="{Binding SharedSystemMemoryDisplay}"
+                                                                       FontSize="12.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource InkPrimaryBrush}"
+                                                                       Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2">
+                                                            <TextBlock Text="Direct3D feature level"
+                                                                       FontSize="10.5"
+                                                                       Foreground="{StaticResource InkSecondaryBrush}" />
+                                                            <TextBlock Text="{Binding FeatureLevelDisplay}"
+                                                                       FontSize="12.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource AccentBrush}"
+                                                                       Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <TextBlock FontSize="11"
+                                                               Foreground="{StaticResource InkSecondaryBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding AssignmentNote}">
+                                                        <Run Text="Emulator GPU evidence: " Foreground="{StaticResource InkMutedBrush}" />
+                                                        <Run Text="{Binding AssignmentNote, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+                <!-- Bottom Smoked-Glass Temp Cleanup Dock -->
+                <Border Grid.Row="2"
+                        Margin="18,0,20,16"
                     CornerRadius="16"
                     ClipToBounds="True"
                     Background="{StaticResource TempBarBrush}"
@@ -283,7 +765,7 @@
                     BorderThickness="1">
                 <StackPanel>
                     <!-- Header -->
-                    <Grid Margin="20,10,18,8">
+                    <Grid Margin="18,9,16,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -313,7 +795,7 @@
                     <Rectangle Height="1" Fill="#14FFFFFF" />
 
                     <!-- Compact Row 1: User Temp -->
-                    <StackPanel Margin="20,9,18,9">
+                    <StackPanel Margin="18,8,16,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -391,13 +873,13 @@
                                    FontSize="11.5"
                                    Foreground="{StaticResource InkSecondaryBrush}"
                                    TextWrapping="Wrap"
-                                   Margin="0,4,0,0" />
+                                   Margin="0,3,0,0" />
                     </StackPanel>
 
-                    <Rectangle Height="1" Fill="#10FFFFFF" Margin="20,0" />
+                    <Rectangle Height="1" Fill="#10FFFFFF" Margin="18,0" />
 
                     <!-- Compact Row 2: Windows Temp -->
-                    <StackPanel Margin="20,9,18,11">
+                    <StackPanel Margin="18,8,16,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -475,7 +957,7 @@
                                    FontSize="11.5"
                                    Foreground="{StaticResource InkSecondaryBrush}"
                                    TextWrapping="Wrap"
-                                   Margin="0,4,0,0" />
+                                   Margin="0,3,0,0" />
                     </StackPanel>
 
                     <!-- Integrated Eligible Preview & Selection Drawer -->
@@ -484,7 +966,7 @@
                             Background="{StaticResource TempPreviewBgBrush}"
                             BorderBrush="#14FFFFFF"
                             BorderThickness="0,1,0,0"
-                            Padding="20,10,18,12">
+                            Padding="18,10,16,12">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -512,7 +994,7 @@
                             </Grid>
 
                             <ListBox x:Name="EligibleFilesList"
-                                     MaxHeight="98"
+                                     MaxHeight="94"
                                      Margin="0,6,0,8"
                                      Background="Transparent"
                                      BorderThickness="0"
@@ -613,6 +1095,7 @@
                     </Border>
                 </StackPanel>
             </Border>
+            </Grid>
         </Grid>
     </Border>
 </Window>

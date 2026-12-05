@@ -33,9 +33,11 @@ namespace Amare
         }
 
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool ReadPreference(uint action, uint parameter, out int value, uint flags);
 
         [DllImport("dwmapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
         internal static bool WindowsAnimationsEnabled()

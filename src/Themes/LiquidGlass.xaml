@@ -3,7 +3,6 @@
                     xmlns:local="clr-namespace:Amare">
 
     <!-- Palette: Near-black canvas, smoked-glass layers, thin highlights, restrained glacier-cyan accent -->
-    <Color x:Key="CanvasColor">#07090E</Color>
     <Color x:Key="InkPrimaryColor">#F3F6FA</Color>
     <Color x:Key="InkSecondaryColor">#9AA6B8</Color>
     <Color x:Key="InkMutedColor">#6C788B</Color>
@@ -17,7 +16,6 @@
     <SolidColorBrush x:Key="InkMutedBrush" Color="{StaticResource InkMutedColor}" />
     <SolidColorBrush x:Key="InkOnAccentBrush" Color="{StaticResource InkOnAccentColor}" />
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-    <SolidColorBrush x:Key="AccentStrongBrush" Color="{StaticResource AccentStrongColor}" />
     <SolidColorBrush x:Key="AttentionBrush" Color="{StaticResource AttentionColor}" />
 
     <RadialGradientBrush x:Key="CanvasBrush" Center="0.5,0.06" GradientOrigin="0.5,0.02" RadiusX="0.82" RadiusY="0.65">
@@ -56,8 +54,6 @@
     <SolidColorBrush x:Key="TempPreviewBgBrush" Color="#7A090C12" />
     <SolidColorBrush x:Key="TempBadgeBgBrush" Color="#1F38BDF8" />
     <SolidColorBrush x:Key="TempBadgeBorderBrush" Color="#557DD3FC" />
-    <SolidColorBrush x:Key="TempAttentionBgBrush" Color="#24FBBF24" />
-    <SolidColorBrush x:Key="TempAttentionBorderBrush" Color="#66FBBF24" />
 
     <LinearGradientBrush x:Key="GlassEdgeBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#3BFFFFFF" Offset="0" />
@@ -88,13 +84,6 @@
         <GradientStop Color="#26FFFFFF" Offset="0.24" />
         <GradientStop Color="#2AFFFFFF" Offset="0.5" />
         <GradientStop Color="#22FFFFFF" Offset="0.76" />
-        <GradientStop Color="#00FFFFFF" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="HairlineDividerBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#00FFFFFF" Offset="0" />
-        <GradientStop Color="#1CFFFFFF" Offset="0.2" />
-        <GradientStop Color="#1CFFFFFF" Offset="0.8" />
         <GradientStop Color="#00FFFFFF" Offset="1" />
     </LinearGradientBrush>
 
@@ -708,14 +697,6 @@
         <Setter Property="Foreground" Value="{StaticResource InkSecondaryBrush}" />
     </Style>
 
-    <Style x:Key="TelemetryValueStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="Segoe UI" />
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-
     <!-- Compact Glass Action Button (per-row Scan / Select all / Clear) -->
     <Style x:Key="CompactGlassButtonStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonStyle}">
         <Setter Property="FontSize" Value="11.5" />
@@ -791,5 +772,60 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- Left Smoked-Glass Navigation Rail Button Styles -->
+    <Style x:Key="RailNavButtonStyle" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource InkSecondaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource LiquidFocusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root"
+                            CornerRadius="11"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          Margin="{TemplateBinding Padding}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#10FFFFFF" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="#20FFFFFF" />
+                            <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#16FFFFFF" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="RailNavActiveStyle" TargetType="Button" BasedOn="{StaticResource RailNavButtonStyle}">
+        <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#2B38BDF8" Offset="0" />
+                    <GradientStop Color="#161E3A54" Offset="1" />
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="BorderBrush" Value="#5C7DD3FC" />
     </Style>
 </ResourceDictionary>

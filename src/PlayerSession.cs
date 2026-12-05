@@ -20,18 +20,25 @@ namespace Amare
         internal struct PowerState { internal uint Version, Control, State; }
 
         [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern SafeFileHandle OpenProcess(uint access, bool inherit, int pid);
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern uint GetPriorityClass(SafeFileHandle process);
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern bool SetPriorityClass(SafeFileHandle process, uint priority);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern bool QueryFullProcessImageName(SafeFileHandle process, uint flags, StringBuilder path, ref int size);
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern uint WaitForSingleObject(SafeFileHandle process, uint milliseconds);
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool GetProcessInformation(SafeFileHandle process, int kind, ref PowerState value, int size);
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool SetProcessInformation(SafeFileHandle process, int kind, ref PowerState value, int size);
 
         internal static bool ReadPower(SafeFileHandle handle, out PowerState power)
@@ -49,11 +56,17 @@ namespace Amare
     internal sealed class PlayerLease : IDisposable
     {
         private readonly SafeFileHandle handle;
+        private readonly string imagePath;
         private uint originalPriority;
         private Scheduling.PowerState originalPower;
         private bool changedPriority, changedPower;
 
-        internal PlayerLease(SafeFileHandle handle) { this.handle = handle; }
+        internal PlayerLease(SafeFileHandle handle, string imagePath)
+        {
+            this.handle = handle;
+            this.imagePath = imagePath;
+        }
+        internal string ImagePath { get { return imagePath; } }
         internal bool Exited { get { return Scheduling.WaitForSingleObject(handle, 0) == 0; } }
 
         internal void Apply()
@@ -129,6 +142,21 @@ namespace Amare
         internal int Blocked, Prioritized, HighQos, ReadablePower;
         internal int Count { get { return players.Count; } }
 
+        internal string[] GetConnectedPaths()
+        {
+            var seen = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            var list = new List<string>();
+            foreach (var item in players.Values)
+            {
+                if (!string.IsNullOrEmpty(item.ImagePath) && !seen.ContainsKey(item.ImagePath))
+                {
+                    seen.Add(item.ImagePath, true);
+                    list.Add(item.ImagePath);
+                }
+            }
+            return list.ToArray();
+        }
+
         internal PlayerSession()
         {
             using (var self = Process.GetCurrentProcess()) sessionId = self.SessionId;
@@ -177,7 +205,7 @@ namespace Amare
                 string actual = path.ToString();
                 if (!String.Equals(Path.GetFileNameWithoutExtension(actual), name, StringComparison.OrdinalIgnoreCase)) return;
                 if (SelectedPath != null && !String.Equals(actual, SelectedPath, StringComparison.OrdinalIgnoreCase)) return;
-                var lease = new PlayerLease(handle);
+                var lease = new PlayerLease(handle, actual);
                 players.Add(pid, lease);
                 retained = true;
                 lease.Apply();

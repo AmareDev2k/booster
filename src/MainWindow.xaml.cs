@@ -36,11 +36,13 @@ namespace Amare
         private readonly PlayerSession session = new PlayerSession();
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         private readonly ObservableCollection<TempFile> eligibleItems = new ObservableCollection<TempFile>();
+        private readonly ObservableCollection<GraphicsAdapterInfo> graphicsAdapters = new ObservableCollection<GraphicsAdapterInfo>();
 
         private TempRootsResolution tempRoots;
         private TempRootScanResult userScanResult;
         private TempRootScanResult winScanResult;
         private CancellationTokenSource cleanupCts;
+        private GraphicsReport latestGraphicsReport;
         private SessionState currentState = SessionState.Standby;
         private string lastHeadline = string.Empty;
         private bool running;
@@ -49,6 +51,10 @@ namespace Amare
         private bool cleaning;
         private bool scanningUser;
         private bool scanningWin;
+        private bool graphicsPanelOpen;
+        private int graphicsRequestId;
+        private bool searchingMotionActive;
+        private int lastClosedNativeHandleCount = -1;
         private bool hasShown;
 
         public MainWindow()
@@ -57,6 +63,7 @@ namespace Amare
             DesktopAppearance.ConfigureWindowFrame(this);
 
             EligibleFilesList.ItemsSource = eligibleItems;
+            GraphicsAdaptersList.ItemsSource = graphicsAdapters;
 
             AnimationsCheck.IsChecked = DesktopAppearance.WindowsAnimationsEnabled();
             AnimationsCheck.Checked += OnMotionToggleChanged;
@@ -64,16 +71,12 @@ namespace Amare
 
             timer.Tick += delegate { Poll(); };
             StateChanged += OnWindowStateChanged;
-            Loaded += OnWindowLoaded;
-            ContentRendered += delegate
-            {
-                hasShown = true;
-                BoostButton.Focus();
-            };
+            ContentRendered += OnContentRendered;
             Closing += OnWindowClosing;
             Closed += delegate
             {
                 CancelTempWork();
+                CloseGraphicsPanel();
                 timer.Stop();
                 session.Stop();
             };
@@ -83,17 +86,61 @@ namespace Amare
             UpdateView();
         }
 
+        internal int LastClosedNativeHandleCount
+        {
+            get { return lastClosedNativeHandleCount; }
+        }
+
+        internal GraphicsReport LatestGraphicsReport
+        {
+            get { return latestGraphicsReport; }
+        }
+
         internal bool MotionEnabled
         {
             get { return AnimationsCheck.IsChecked == true && WindowState != WindowState.Minimized; }
         }
 
-        private async void OnWindowLoaded(object sender, RoutedEventArgs e)
+        private async void OnContentRendered(object sender, EventArgs e)
         {
-            string status = await Task.Run(() => HardwareVirtualization.ReadStatus());
-            if (IsLoaded)
+            if (hasShown) return;
+            hasShown = true;
+            BoostButton.Focus();
+
+            try
             {
-                VirtualizationText.Text = status;
+                string status = await Task.Run(() => HardwareVirtualization.ReadStatus());
+                if (IsLoaded)
+                {
+                    VirtualizationText.Text = status;
+                }
+            }
+            catch
+            {
+                if (IsLoaded) VirtualizationText.Text = "Unknown";
+            }
+
+            try
+            {
+                string[] targets = GetGraphicsTargetPaths();
+                GraphicsReport summary = await Task.Run(() => GraphicsInfo.LoadAdapters(false, targets));
+                if (IsLoaded && !graphicsPanelOpen)
+                {
+                    GraphicsSummaryText.Text = summary.CompactSummary;
+                    GraphicsSummaryText.ToolTip = summary.AssignmentSummary;
+                    if (!string.IsNullOrEmpty(summary.DiagnosticError))
+                    {
+                        GraphicsSubtleHintText.Text = summary.DiagnosticError;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                if (IsLoaded && !graphicsPanelOpen)
+                {
+                    GraphicsSummaryText.Text = "DXGI unavailable";
+                    GraphicsSubtleHintText.Text = ex.Message;
+                }
             }
         }
 
@@ -251,6 +298,128 @@ namespace Amare
             }
         }
 
+        private string[] GetGraphicsTargetPaths()
+        {
+            string[] connected = session.GetConnectedPaths();
+            if (connected != null && connected.Length > 0) return connected;
+            if (!string.IsNullOrEmpty(session.SelectedPath)) return new string[] { session.SelectedPath };
+            return new string[0];
+        }
+
+        private void OnRailSessionClick(object sender, RoutedEventArgs e)
+        {
+            if (graphicsPanelOpen)
+            {
+                CloseGraphicsPanel();
+            }
+        }
+
+        private async void OnRailGraphicsClick(object sender, RoutedEventArgs e)
+        {
+            if (!graphicsPanelOpen)
+            {
+                await OpenGraphicsPanelAsync(false);
+            }
+        }
+
+        private async void OnOpenGraphicsClick(object sender, RoutedEventArgs e)
+        {
+            await OpenGraphicsPanelAsync(false);
+        }
+
+        private async void OnRefreshGraphicsClick(object sender, RoutedEventArgs e)
+        {
+            await OpenGraphicsPanelAsync(true);
+        }
+
+        private void OnCloseGraphicsClick(object sender, RoutedEventArgs e)
+        {
+            CloseGraphicsPanel();
+        }
+
+        internal async Task OpenGraphicsPanelAsync(bool forceRefresh)
+        {
+            int reqId = ++graphicsRequestId;
+
+            graphicsPanelOpen = true;
+            SessionOverviewGrid.Visibility = Visibility.Collapsed;
+            GraphicsDetailsPanel.Visibility = Visibility.Visible;
+            WorkspaceTitleText.Text = "Graphics Details";
+            RailSessionButton.Style = (Style)FindResource("RailNavButtonStyle");
+            RailGraphicsButton.Style = (Style)FindResource("RailNavActiveStyle");
+
+            RefreshGraphicsButton.IsEnabled = false;
+            CloseGraphicsButton.IsEnabled = true;
+            GraphicsAssignmentText.Text = "Querying DXGI adapters and Direct3D 11 feature levels on demand…";
+
+            if (forceRefresh)
+            {
+                GraphicsInfo.ClearFeatureLevelCache();
+            }
+
+            string[] targets = GetGraphicsTargetPaths();
+            try
+            {
+                GraphicsReport report = await Task.Run(() => GraphicsInfo.LoadAdapters(true, targets));
+                if (!IsLoaded || !graphicsPanelOpen || reqId != graphicsRequestId) return;
+
+                latestGraphicsReport = report;
+                graphicsAdapters.Clear();
+                if (report.Adapters != null)
+                {
+                    foreach (GraphicsAdapterInfo adapter in report.Adapters)
+                    {
+                        graphicsAdapters.Add(adapter);
+                    }
+                }
+                if (GraphicsAdaptersList.ItemsSource == null)
+                {
+                    GraphicsAdaptersList.ItemsSource = graphicsAdapters;
+                }
+
+                GraphicsAssignmentText.Text = !string.IsNullOrEmpty(report.DiagnosticError)
+                    ? report.DiagnosticError
+                    : report.AssignmentSummary;
+                GraphicsSummaryText.Text = report.CompactSummary;
+                GraphicsSummaryText.ToolTip = report.AssignmentSummary;
+                GraphicsSubtleHintText.Text = !string.IsNullOrEmpty(report.DiagnosticError)
+                    ? report.DiagnosticError
+                    : report.HardwareAdapterCount == 1
+                        ? "1 adapter · D3D11 cached"
+                        : report.HardwareAdapterCount + " adapters · D3D11 cached";
+            }
+            catch (Exception ex)
+            {
+                if (IsLoaded && graphicsPanelOpen && reqId == graphicsRequestId)
+                {
+                    GraphicsAssignmentText.Text = "Could not query graphics adapters: " + ex.Message;
+                }
+            }
+            finally
+            {
+                if (IsLoaded && reqId == graphicsRequestId)
+                {
+                    RefreshGraphicsButton.IsEnabled = true;
+                }
+            }
+        }
+
+        internal void CloseGraphicsPanel()
+        {
+            graphicsRequestId++;
+            graphicsPanelOpen = false;
+            GraphicsDetailsPanel.Visibility = Visibility.Collapsed;
+            SessionOverviewGrid.Visibility = Visibility.Visible;
+            WorkspaceTitleText.Text = "Windows Emulator Session";
+            RailSessionButton.Style = (Style)FindResource("RailNavActiveStyle");
+            RailGraphicsButton.Style = (Style)FindResource("RailNavButtonStyle");
+
+            GraphicsAdaptersList.ItemsSource = null;
+            graphicsAdapters.Clear();
+            latestGraphicsReport = null;
+            lastClosedNativeHandleCount = GraphicsInfo.OpenNativeHandleCount;
+        }
+
         private static string StatusCount(int enabled, int total, string all, string none)
         {
             if (enabled == 0) return none;
@@ -270,6 +439,8 @@ namespace Amare
             BoostButton.Content = restorePending ? "Retry restore" : running ? "Stop boost" : "Start boost";
             BoostButton.Style = (Style)FindResource((running || restorePending) ? "ActiveCtaStyle" : "PrimaryCtaStyle");
 
+            RailAttachedText.Text = count == 1 ? "1 player attached" : count + " players attached";
+
             string waitLabel = running ? "Waiting for player" : "Standby";
             PriorityText.Text = waitLabel;
             PowerText.Text = waitLabel;
@@ -278,6 +449,7 @@ namespace Amare
             {
                 PriorityText.Text = "Restore pending";
                 PowerText.Text = "Restore pending";
+                RailStatusText.Text = "Attention";
                 ApplyVisualState(
                     SessionState.Attention,
                     "Restore needs attention",
@@ -285,6 +457,7 @@ namespace Amare
             }
             else if (!running)
             {
+                RailStatusText.Text = "Standby";
                 ApplyVisualState(
                     SessionState.Standby,
                     "Ready to boost",
@@ -292,6 +465,7 @@ namespace Amare
             }
             else if (count == 0)
             {
+                RailStatusText.Text = session.Blocked > 0 ? "Limited access" : "Waiting";
                 ApplyVisualState(
                     session.Blocked > 0 ? SessionState.Attention : SessionState.Searching,
                     session.Blocked > 0 ? "Player access limited" : "Waiting for player",
@@ -302,6 +476,7 @@ namespace Amare
             else
             {
                 bool active = session.Prioritized + session.HighQos > 0;
+                RailStatusText.Text = active ? "Boost active" : "Unavailable";
                 ApplyVisualState(
                     active ? SessionState.Active : SessionState.Attention,
                     active ? "Boost active" : "Boost unavailable",
@@ -350,9 +525,42 @@ namespace Amare
                     break;
             }
 
-            StatusDot.Fill = new SolidColorBrush(dotColor);
-            SessionStageBorder.BorderBrush = (Brush)FindResource(edgeKey);
+            var dotBrush = new SolidColorBrush(dotColor);
+            StatusDot.Fill = dotBrush;
+            RailStatusDot.Fill = dotBrush;
+
+            var edgeBrush = (Brush)FindResource(edgeKey);
+            SessionStageBorder.BorderBrush = edgeBrush;
+            SessionDiscBorder.BorderBrush = edgeBrush;
             SessionStageBorder.Background = (Brush)FindResource(surfaceKey);
+
+            SessionOuterHaloRing.Stroke = nextState == SessionState.Active
+                ? new SolidColorBrush(Color.FromArgb(0x55, 0x7D, 0xD3, 0xFC))
+                : nextState == SessionState.Attention
+                    ? new SolidColorBrush(Color.FromArgb(0x45, 0xFB, 0xBF, 0x24))
+                    : new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
+
+            if (nextState == SessionState.Active)
+            {
+                SessionAccentRing.StrokeDashArray = null;
+                SessionAccentRing.Opacity = 0.85;
+                SessionAccentRing.Stroke = (Brush)FindResource("AccentBrush");
+            }
+            else if (nextState == SessionState.Searching)
+            {
+                SessionAccentRing.StrokeDashArray = new DoubleCollection { 16, 10 };
+                SessionAccentRing.Stroke = (Brush)FindResource("AccentBrush");
+            }
+            else if (nextState == SessionState.Attention)
+            {
+                SessionAccentRing.StrokeDashArray = null;
+                SessionAccentRing.Opacity = 0.6;
+                SessionAccentRing.Stroke = (Brush)FindResource("AttentionBrush");
+            }
+            else
+            {
+                SessionAccentRing.Opacity = 0.0;
+            }
 
             UpdateSearchingPulse(nextState, MotionEnabled);
 
@@ -378,20 +586,43 @@ namespace Amare
 
         private void UpdateSearchingPulse(SessionState state, bool motion)
         {
-            if (state == SessionState.Searching && motion)
+            bool shouldRun = state == SessionState.Searching && motion;
+            if (shouldRun)
             {
-                var pulse = new DoubleAnimation(1.0, 0.35, TimeSpan.FromMilliseconds(1100))
+                if (!searchingMotionActive)
                 {
-                    AutoReverse = true,
-                    RepeatBehavior = RepeatBehavior.Forever,
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                };
-                StatusDot.BeginAnimation(OpacityProperty, pulse);
+                    searchingMotionActive = true;
+                    var pulse = new DoubleAnimation(1.0, 0.35, TimeSpan.FromMilliseconds(1100))
+                    {
+                        AutoReverse = true,
+                        RepeatBehavior = RepeatBehavior.Forever,
+                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                    };
+                    StatusDot.BeginAnimation(OpacityProperty, pulse);
+
+                    SessionAccentRing.Opacity = 0.65;
+                    var spin = new DoubleAnimation(0.0, 360.0, TimeSpan.FromSeconds(5.0))
+                    {
+                        RepeatBehavior = RepeatBehavior.Forever
+                    };
+                    SessionRingRotation.BeginAnimation(RotateTransform.AngleProperty, spin);
+                }
             }
             else
             {
-                StatusDot.BeginAnimation(OpacityProperty, null);
-                StatusDot.Opacity = 1.0;
+                if (searchingMotionActive)
+                {
+                    searchingMotionActive = false;
+                    StatusDot.BeginAnimation(OpacityProperty, null);
+                    StatusDot.Opacity = 1.0;
+
+                    SessionRingRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+                    SessionRingRotation.Angle = 0;
+                }
+                if (state == SessionState.Searching)
+                {
+                    SessionAccentRing.Opacity = 0.45;
+                }
             }
         }
 
@@ -513,12 +744,13 @@ namespace Amare
 
             var cts = new CancellationTokenSource();
             cleanupCts = cts;
+            CancellationToken token = cts.Token;
 
             Action<TempScanProgress> progressHandler = delegate(TempScanProgress p)
             {
                 Dispatcher.BeginInvoke((Action)delegate
                 {
-                    if (!IsLoaded || cts.IsCancellationRequested) return;
+                    if (!IsLoaded || token.IsCancellationRequested) return;
                     string line = "Scanning… " + p.FilesFound + " found · " + p.EligibleCount + " eligible (" +
                         TempCleanup.FormatSize(p.EligibleBytes) + ")" +
                         (p.SkippedOrInaccessible > 0 ? " · " + p.SkippedOrInaccessible + " skipped" : string.Empty);
@@ -531,7 +763,7 @@ namespace Amare
             {
                 if (includeUser)
                 {
-                    var res = await Task.Run(() => TempCleanup.ScanRoot(tempRoots.UserTemp, cts.Token, progressHandler), cts.Token);
+                    var res = await Task.Run(() => TempCleanup.ScanRoot(tempRoots.UserTemp, token, progressHandler), token);
                     if (!IsLoaded) return;
                     userScanResult = res;
                     ApplyScanResultToRow(res, UserTempSummaryText);
@@ -541,7 +773,7 @@ namespace Amare
 
                 if (includeWin)
                 {
-                    var res = await Task.Run(() => TempCleanup.ScanRoot(tempRoots.WindowsTemp, cts.Token, progressHandler), cts.Token);
+                    var res = await Task.Run(() => TempCleanup.ScanRoot(tempRoots.WindowsTemp, token, progressHandler), token);
                     if (!IsLoaded) return;
                     winScanResult = res;
                     ApplyScanResultToRow(res, WinTempSummaryText);
@@ -556,6 +788,10 @@ namespace Amare
             {
                 if (IsLoaded)
                 {
+                    if ((includeUser && !scanningUser) || (includeWin && !scanningWin))
+                    {
+                        RebuildEligiblePreviewList(includeUser && !scanningUser, includeWin && !scanningWin);
+                    }
                     if (includeUser && scanningUser)
                     {
                         UserTempSummaryText.Text = "Scan cancelled — no files deleted.";

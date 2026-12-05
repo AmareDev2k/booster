@@ -58,6 +58,7 @@ namespace Amare
         internal int SkippedOrInaccessible;
     }
 
+    [Obfuscation(Feature = "renaming", Exclude = true, ApplyToMembers = true)]
     internal sealed class TempFile : INotifyPropertyChanged
     {
         private bool isSelected;
@@ -128,6 +129,7 @@ namespace Amare
         internal readonly HashSet<TempFile> RemovedItems = new HashSet<TempFile>();
     }
 
+    [Obfuscation(Feature = "renaming", Exclude = true, ApplyToMembers = false)]
     internal static class TempCleanup
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -139,15 +141,20 @@ namespace Amare
         }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr security,
             uint disposition, uint flags, IntPtr template);
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool GetFileInformationByHandle(SafeFileHandle file, out FileData data);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern uint GetFinalPathNameByHandle(SafeFileHandle file, StringBuilder path, uint length, uint flags);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern uint GetLongPathName(string shortPath, StringBuilder longPath, uint buffer);
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool SetFileInformationByHandle(SafeFileHandle file, int kind, ref byte data, uint size);
 
         private const uint ReadAttributes = 0x80;

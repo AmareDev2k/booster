@@ -52,9 +52,6 @@
     <Reference Include="System.Core">
       <Private>False</Private>
     </Reference>
-    <Reference Include="System.Drawing">
-      <Private>False</Private>
-    </Reference>
     <Reference Include="System.Management">
       <Private>False</Private>
     </Reference>
@@ -102,6 +99,7 @@
     </Compile>
     <Compile Include="src\AssemblyInfo.cs" />
     <Compile Include="src\DesktopAppearance.cs" />
+    <Compile Include="src\GraphicsInfo.cs" />
     <Compile Include="src\HardwareVirtualization.cs" />
     <Compile Include="src\PlayerSession.cs" />
     <Compile Include="src\TempCleanup.cs" />

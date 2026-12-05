@@ -9,6 +9,7 @@ namespace Amare
         private const uint FirmwareVirtualizationEnabled = 21;
 
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool IsProcessorFeaturePresent(uint feature);
 
         internal static string ReadStatus()
