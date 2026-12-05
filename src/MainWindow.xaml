@@ -4,7 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:Amare"
         Title="Amare-Booster"
-        Icon="pack://application:,,,/assets/amare.ico"
+        Icon="pack://application:,,,/Amare-Booster;component/assets/amare.ico"
         Width="720"
         Height="524"
         ResizeMode="CanMinimize"
@@ -46,7 +46,7 @@
                             Orientation="Horizontal"
                             VerticalAlignment="Center"
                             IsHitTestVisible="False">
-                    <Image Source="pack://application:,,,/assets/amare.ico"
+                    <Image Source="pack://application:,,,/Amare-Booster;component/assets/amare.ico"
                            Width="20"
                            Height="20"
                            RenderOptions.BitmapScalingMode="HighQuality"
@@ -125,9 +125,9 @@
                             Opacity="0"
                             IsHitTestVisible="False">
                         <Border.Background>
-                            <RadialGradientBrush Center="0.5,0.22" GradientOrigin="0.5,0.18" RadiusX="0.72" RadiusY="0.78">
-                                <GradientStop Color="#2B38BDF8" Offset="0" />
-                                <GradientStop Color="#0D38BDF8" Offset="0.52" />
+                            <RadialGradientBrush Center="0.5,0.18" GradientOrigin="0.5,0.12" RadiusX="0.78" RadiusY="0.82">
+                                <GradientStop Color="#3B38BDF8" Offset="0" />
+                                <GradientStop Color="#1438BDF8" Offset="0.54" />
                                 <GradientStop Color="#0038BDF8" Offset="1" />
                             </RadialGradientBrush>
                         </Border.Background>

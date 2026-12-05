@@ -54,15 +54,15 @@
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GlassEdgeSearchingBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#527DD3FC" Offset="0" />
-        <GradientStop Color="#1DFFFFFF" Offset="0.5" />
-        <GradientStop Color="#12FFFFFF" Offset="1" />
+        <GradientStop Color="#45FFFFFF" Offset="0" />
+        <GradientStop Color="#1AFFFFFF" Offset="0.5" />
+        <GradientStop Color="#0EFFFFFF" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GlassEdgeActiveBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#887DD3FC" Offset="0" />
-        <GradientStop Color="#3838BDF8" Offset="0.5" />
-        <GradientStop Color="#1C7DD3FC" Offset="1" />
+        <GradientStop Color="#AA7DD3FC" Offset="0" />
+        <GradientStop Color="#4D38BDF8" Offset="0.5" />
+        <GradientStop Color="#247DD3FC" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GlassEdgeAttentionBrush" StartPoint="0,0" EndPoint="1,1">

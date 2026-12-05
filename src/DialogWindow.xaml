@@ -98,11 +98,6 @@
                         Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         Margin="18,0,18,18">
-                <Button x:Name="SecondaryButton"
-                        Style="{StaticResource GlassButtonStyle}"
-                        MinWidth="88"
-                        Margin="0,0,10,0"
-                        Click="OnCancelClick" />
                 <Button x:Name="PrimaryButton"
                         Style="{StaticResource PrimaryCtaStyle}"
                         Height="34"
@@ -110,6 +105,11 @@
                         Padding="18,0"
                         FontSize="12.5"
                         Click="OnAcceptClick" />
+                <Button x:Name="SecondaryButton"
+                        Style="{StaticResource GlassButtonStyle}"
+                        MinWidth="88"
+                        Margin="10,0,0,0"
+                        Click="OnCancelClick" />
             </StackPanel>
         </Grid>
     </Border>

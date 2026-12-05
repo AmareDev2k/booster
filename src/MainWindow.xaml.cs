@@ -25,8 +25,8 @@ namespace Amare
     public partial class MainWindow : Window
     {
         private static readonly Color StandbyDotColor = Color.FromRgb(108, 120, 139);
-        private static readonly Color SearchingDotColor = Color.FromRgb(125, 211, 252);
-        private static readonly Color ActiveDotColor = Color.FromRgb(56, 189, 248);
+        private static readonly Color SearchingDotColor = Color.FromRgb(148, 163, 184);
+        private static readonly Color ActiveDotColor = Color.FromRgb(125, 211, 252);
         private static readonly Color AttentionDotColor = Color.FromRgb(251, 191, 36);
 
         private readonly PlayerSession session = new PlayerSession();
