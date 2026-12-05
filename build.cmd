@@ -48,10 +48,16 @@ if not exist "%MSBUILD%" (
 if errorlevel 1 goto :failed
 
 if /i "%CONFIG%"=="Debug" (
+    if not exist "%CD%\bin\Debug\Amare-Booster.exe" goto :failed
     echo Built Debug EXE: "%CD%\bin\Debug\Amare-Booster.exe"
 ) else if /i "%PROTECT%"=="true" (
+    if not exist "%CD%\dist\protected\Amare-Booster.exe" (
+        echo Protected Release EXE was not produced. Ordinary Release EXE remains usable at "%CD%\dist\Amare-Booster.exe"
+        goto :failed
+    )
     echo Built Protected Release EXE: "%CD%\dist\protected\Amare-Booster.exe"
 ) else (
+    if not exist "%CD%\dist\Amare-Booster.exe" goto :failed
     echo Built Release EXE: "%CD%\dist\Amare-Booster.exe"
 )
 popd

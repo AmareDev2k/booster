@@ -110,12 +110,15 @@
     <None Include="README.md" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup>
+    <BuildDependsOn>$(BuildDependsOn);ProtectRelease</BuildDependsOn>
+  </PropertyGroup>
   <Target Name="PruneSystemCopyLocal" BeforeTargets="_CopyFilesMarkedCopyLocal">
     <ItemGroup>
       <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="$([System.String]::Copy('%(FullPath)').StartsWith('$(SystemRoot)', System.StringComparison.OrdinalIgnoreCase))" />
     </ItemGroup>
   </Target>
-  <Target Name="ProtectRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(ProtectRelease)' == 'true'">
+  <Target Name="ProtectRelease" Condition="'$(Configuration)' == 'Release' and '$(ProtectRelease)' == 'true'">
     <Delete Files="$(ProtectedOutputPath)" Condition="Exists('$(ProtectedOutputPath)')" />
     <Error Condition="'$(VMProtectConPath)' == '' or !Exists('$(VMProtectConPath)')" Text="Protected Release build requires a licensed VMProtect Professional or Ultimate 3.8+ installation (VMProtect_Con.exe). Set VMPROTECT_CON or -p:VMProtectConPath to VMProtect_Con.exe, and keep license files outside the repository. Ordinary Release EXE remains usable at $(TargetPath)." />
     <Error Condition="'$(VMProtectProjectPath)' != '' and !Exists('$(VMProtectProjectPath)')" Text="Configured VMProtect project file not found: $(VMProtectProjectPath)" />
