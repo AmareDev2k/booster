@@ -1,66 +1,113 @@
 # Amare-Booster
 
-Amare-Booster is a Windows desktop app for BlueStacks and MSI App Player. It gives the emulator's Windows process higher CPU scheduling priority during play and restores the original priority when the session ends.
+Amare-Booster is a native Windows desktop utility (WPF / .NET Framework 4.8) for BlueStacks and MSI App Player. It elevates the emulator's Windows process CPU scheduling priority and execution speed when available during a session and restores the original process settings when you stop the boost or close the window.
 
-![Amare-Booster in standby, with the Start boost button, emulator selection and temp cleanup](assets/preview.png)
+![Amare-Booster in standby with the Liquid Glass session view, emulator target, hardware virtualization status, and temp cleanup](assets/preview.png)
 
-## Build the EXE in Visual Studio
+## Build the Ordinary EXE in Visual Studio
 
-These steps use Visual Studio Community 2022 on Windows. Keep the whole project folder together so Visual Studio can find the source code, icon and administrator manifest.
+These steps use Visual Studio 2022 on Windows. Keep the full repository directory together so MSBuild resolves the XAML files, icon (`assets\amare.ico`), and administrator manifest (`src\app.manifest`).
 
-1. **Install the C# desktop tools.** Open **Visual Studio Installer**. Choose **Install**, or **Modify** beside an existing installation. Select the **.NET desktop development** workload. Under **Individual components**, make sure **.NET Framework 4.8 targeting pack** and **.NET Framework 4.8 SDK** are selected. Apply the changes. [Visual Studio Community](https://visualstudio.microsoft.com/vs/community/) · [.NET Framework developer setup](https://learn.microsoft.com/en-us/dotnet/framework/install/guide-for-developers)
-2. **Open the solution.** Start Visual Studio, choose **Open a project or solution**, and select `Amare-Booster.sln` from the top level of this repository. The solution already contains the C# project.
-3. **Choose Release.** In the top toolbar, change **Debug** to **Release** and leave the platform on **Any CPU**. If the toolbar is hidden, use **Build → Configuration Manager** to make those selections.
-4. **Compile.** Close any running copy of the booster. Choose **Build → Build Solution** or press **Ctrl+Shift+B**. Open **View → Output** and select **Build** to see the result and the output path. [Microsoft's Visual Studio build guide](https://learn.microsoft.com/en-us/visualstudio/ide/walkthrough-building-an-application?view=vs-2022)
-5. **Run your build.** Open the project's `dist` folder in File Explorer and double-click **Amare-Booster.exe**. Approve the Windows administrator prompt. You can build with standard user permissions.
+1. **Install the .NET desktop workload.** Open **Visual Studio Installer**, select **Modify** (or **Install**), enable **.NET desktop development**, and under **Individual components** verify **.NET Framework 4.8 targeting pack** and **.NET Framework 4.8 SDK** are selected. [Visual Studio Community](https://visualstudio.microsoft.com/vs/community/) · [.NET Framework developer guide](https://learn.microsoft.com/en-us/dotnet/framework/install/guide-for-developers)
+2. **Open the solution.** Start Visual Studio, choose **Open a project or solution**, and open `Amare-Booster.sln` at the repository root.
+3. **Select configuration.** Set the solution configuration to **Release** (or **Debug**) and leave the platform on **Any CPU**.
+4. **Build.** Close any running instance of Amare-Booster, then choose **Build → Build Solution** (`Ctrl+Shift+B`).
+5. **Run.** Launch `dist\Amare-Booster.exe` and approve the Windows administrator prompt (`requireAdministrator` is required so Amare-Booster can update scheduling settings on elevated emulator processes).
 
-| Configuration | EXE location relative to the solution |
-| --- | --- |
-| Release | `dist\Amare-Booster.exe` |
-| Debug | `bin\Debug\Amare-Booster.exe` |
+| Build mode | Output path relative to solution root | Protector required |
+| --- | --- | --- |
+| Release (ordinary) | `dist\Amare-Booster.exe` | No |
+| Debug | `bin\Debug\Amare-Booster.exe` | No |
+| Release (protected, opt-in) | `dist\protected\Amare-Booster.exe` | Yes (VMProtect 3.8+) |
 
-**If Visual Studio reports missing reference assemblies or MSB3644**, install the **.NET Framework 4.8 Developer Pack**, reopen the solution and rebuild. The project targets version 4.8 specifically. [Microsoft .NET Framework 4.8 downloads](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
+**If Visual Studio reports missing reference assemblies (`MSB3644`)**, install the **.NET Framework 4.8 Developer Pack**, reopen `Amare-Booster.sln`, and rebuild. [Microsoft .NET Framework 4.8 downloads](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
 
-**If the build reports that the EXE is in use**, close Amare-Booster with its window's **X**, then build again.
+**If a build reports that the EXE is in use**, close Amare-Booster before building again.
 
-### Build without Visual Studio
+### Build Ordinary Releases from the Command Line
 
-On a PC with the .NET Framework C# compiler, double-click `build.cmd` or run the command below in PowerShell from the project folder. It writes the same Release EXE path.
+Run `build.cmd` from PowerShell or Command Prompt. It locates Visual Studio's `MSBuild.exe` via `vswhere.exe` when installed, or falls back to the built-in .NET Framework 4.8 `MSBuild.exe`:
 
 ```powershell
 .\build.cmd
 ```
 
-## Use the booster
+Pass `--debug` to build `bin\Debug\Amare-Booster.exe`, or `--batch` to skip the pause prompt on error:
 
-1. On Windows 10 or 11 with .NET Framework 4.8 or later, open `dist\Amare-Booster.exe`. Select **Start boost** before or after opening the emulator.
-2. **Waiting for player** means the booster is checking for an emulator. **Boost active** means at least one connected player has elevated CPU priority or high-performance execution speed. The two status panels show which settings apply. You can minimize the window while playing.
-3. If your installation stays on **Waiting for player**, select **Stop boost → Choose player…**. Pick the emulator's Windows executable from its installation folder and start the boost again. For example, MSI App Player 5 commonly uses `C:\Program Files\BlueStacks_msi5\HD-Player.exe`. [MSI App Player guide](https://ph.msi.com/faq/faq-8598)
-4. Select **Stop boost** or close the window to restore the settings Amare changed. If the booster was force-closed through Task Manager, fully exit and restart the emulator to reset its process settings.
+```powershell
+.\build.cmd --debug --batch
+```
 
-The **Animations** checkbox starts with your Windows animation preference. Check it for an immediate preview or clear it for a still interface. This choice applies to the current window. The dial turns briefly when you open the app or the boost status changes, and it stops when you minimize the window.
+## Opt-in Protected Release Build (VMProtect 3.8+)
 
-## What the performance settings do
+An opt-in protected Release target applies managed IL code virtualization selectively using **VMProtect Professional or Ultimate 3.8+** (`VMProtect_Con.exe`), which supports `.NET Framework 4.8` `AnyCPU` WPF executables.
 
-| Status panel | What it controls |
+- **Selective virtualization scope:** Only `TempCleanup.FormatSize` (`src\TempCleanup.cs`, outside UI rendering and the emulator polling loop) is marked with `[Obfuscation(Feature = "virtualization", Exclude = false)]`. WPF UI types (`App`, `MainWindow`, `DialogWindow`, `DesktopAppearance`) carry `[Obfuscation(Feature = "renaming", Exclude = true, ApplyToMembers = true)]` so XAML/BAML resolution stays intact.
+- **Keep licenses outside the repository:** Do not place VMProtect license files, serial keys, or user-specific `.vmp` files inside the repository. Install and license VMProtect locally on the build machine.
+- **Required edition & version:** **VMProtect Professional or Ultimate 3.8+** (the Lite edition omits `VMProtect_Con.exe`, and Demo builds are unsuitable for release distribution).
+
+### Configure the Protector Path
+
+`Amare-Booster.csproj` automatically probes the standard `Program Files\VMProtect Ultimate\VMProtect_Con.exe` and `Program Files\VMProtect Professional\VMProtect_Con.exe` directories. If VMProtect is installed elsewhere, set `VMPROTECT_CON` in your environment (or pass `-p:VMProtectConPath=...` to MSBuild):
+
+```powershell
+$env:VMPROTECT_CON = "C:\Tools\VMProtect\VMProtect_Con.exe"
+```
+
+Optionally, to supply an external `.vmp` project file kept outside the repository, set `VMPROTECT_VMP` (or `-p:VMProtectProjectPath=...`).
+
+### Run the Protected Build
+
+Using `build.cmd`:
+
+```powershell
+.\build.cmd --protected
+```
+
+Or directly via MSBuild:
+
+```powershell
+MSBuild.exe Amare-Booster.sln /t:Build /p:Configuration=Release;Platform="Any CPU";ProtectRelease=true
+```
+
+When VMProtect succeeds, the protected executable is written to:
+
+```text
+dist\protected\Amare-Booster.exe
+```
+
+If `VMProtect_Con.exe` or a valid license is unavailable on your PC, the protected step exits with an explicit error identifying what is missing, writes nothing to `dist\protected\Amare-Booster.exe`, and leaves the ordinary Release executable at `dist\Amare-Booster.exe` usable and unchanged.
+
+## Using Amare-Booster
+
+1. Open `dist\Amare-Booster.exe` on Windows 10 or 11 (.NET Framework 4.8 or later) and approve the administrator prompt.
+2. Select **Start boost** before or after opening BlueStacks or MSI App Player. While no player is attached, the focal status displays **Waiting for player**.
+3. When a player process connects, the status transitions to **Boost active** and the **CPU scheduling** and **Execution speed** panels show the actual settings reported by Windows. You can minimize the window while playing; decorative animations pause automatically when minimized.
+4. If the session stays on **Waiting for player**, select **Stop boost**, choose **Choose player…**, pick your emulator's Windows executable (for example `C:\Program Files\BlueStacks_msi5\HD-Player.exe` for MSI App Player 5), and select **Start boost** again. [MSI App Player guide](https://ph.msi.com/faq/faq-8598)
+5. Select **Stop boost** or close the window to restore the Windows settings Amare-Booster changed. If the booster is force-closed from Task Manager, exit and restart the emulator to reset its process settings.
+
+The **Animations** toggle initializes from your Windows animation preference and takes effect immediately. All controls support keyboard Tab navigation and focus indicators.
+
+## Performance Settings Reported by Windows
+
+| Panel | Behavior |
 | --- | --- |
-| CPU scheduling | Requests **Above normal** priority for the player when its existing priority is lower. This can help when other apps compete for CPU time. [Windows scheduling priorities](https://learn.microsoft.com/en-us/windows/win32/procthread/scheduling-priorities) |
-| Execution speed | Requests high-performance execution when Windows exposes the player's existing power policy. **Unavailable on this PC** means the booster could not read that policy. CPU scheduling still works independently. [Windows process power settings](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation) |
+| **CPU scheduling** | Sets **Above normal** priority (`AboveNormal`) on connected emulator processes when their existing priority is lower, and restores the original priority on Stop or Close. [Windows scheduling priorities](https://learn.microsoft.com/en-us/windows/win32/procthread/scheduling-priorities) |
+| **Execution speed** | Requests high-performance execution (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) when Windows exposes the process power policy. **Unavailable on this PC** is shown when Windows does not expose that policy; CPU scheduling still works independently. [Windows process power settings](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation) |
 
-The booster changes scheduling settings on the Windows emulator process. Frame rate depends on your hardware, emulator settings and the game's frame-rate cap. To measure the effect on your PC, use **FPS setup** in the app, enable **Display FPS during gameplay** in the emulator if available, and compare the same scene with the session stopped and started. [BlueStacks FPS settings](https://support.bluestacks.com/hc/en-us/articles/360058986331-Customize-FPS-on-BlueStacks-5)
+Amare-Booster adjusts Windows host scheduling only and never invents FPS numbers or speed percentages. Actual frame rates depend on your hardware and emulator configuration. Select **FPS setup** in the top bar for steps to toggle the emulator's built-in FPS overlay and compare scenes with the boost stopped and started. [BlueStacks FPS settings](https://support.bluestacks.com/hc/en-us/articles/360058986331-Customize-FPS-on-BlueStacks-5)
 
-## Hardware virtualization
+## Hardware Virtualization (VT-x / AMD-V)
 
-The **Virtualization (VT-x / AMD-V)** indicator reads the PC's status once when the window opens. You can check it before starting a boost. It reports what Windows can see about hardware virtualization. The emulator's own settings determine how it uses that hardware. [Windows processor features](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-isprocessorfeaturepresent) · [Windows hypervisor status](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem#properties)
+The **Virtualization (VT-x / AMD-V)** readout queries Windows once at startup and continues to work even when a Windows hypervisor (such as Hyper-V or Windows Sandbox) is active. [Windows processor features](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-isprocessorfeaturepresent) · [Windows hypervisor status](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem#properties)
 
-| Display | Meaning |
+| Status | Meaning |
 | --- | --- |
-| Enabled | Windows reports that firmware virtualization is enabled and available. |
-| Hypervisor present | Windows detects a hypervisor. The firmware flag is not directly visible. |
-| Not exposed | Windows reports neither the firmware feature nor a hypervisor. This can happen when virtualization is disabled or unavailable. |
-| Unknown | Windows could not provide enough information to determine the status. |
+| **Enabled** | Windows reports firmware hardware virtualization is enabled and directly visible. |
+| **Hypervisor present** | A Windows hypervisor is active; firmware virtualization is present underneath the hypervisor. |
+| **Not exposed** | Windows reports neither the firmware flag nor an active hypervisor. |
+| **Unknown** | Windows WMI could not provide enough information to determine hypervisor status. |
 
-## Clean temporary files
+## Clean Temporary Files
 
-Choose **Scan temp files** to preview the count and size of eligible `.tmp` files older than seven days directly inside the administrator account's `%LOCALAPPDATA%\Temp` folder. Choose **Yes** to permanently delete the previewed files. Locked, changed, read-only and linked files are skipped. Stopping a boost restores scheduling settings only, so deleted files stay deleted.
-
+Select **Scan temp files** to preview the count and total size of `.tmp` files older than seven days directly inside `%LOCALAPPDATA%\Temp`. Confirm **Yes** in the prompt to permanently delete the previewed files (locked, changed, read-only, system, hidden, and linked files are skipped). Stopping a boost restores process scheduling settings only; deleted temp files are not restored.
