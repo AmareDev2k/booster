@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
     <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
@@ -8,12 +9,15 @@
     <RootNamespace>Amare</RootNamespace>
     <AssemblyName>Amare-Booster</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <ApplicationManifest>src\app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\amare.ico</ApplicationIcon>
     <CodePage>65001</CodePage>
     <WarningLevel>4</WarningLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
     <OutputPath>bin\Debug\</OutputPath>
@@ -24,26 +28,108 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|AnyCPU'">
     <OutputPath>dist\</OutputPath>
     <Optimize>true</Optimize>
+    <DebugSymbols>false</DebugSymbols>
     <DebugType>none</DebugType>
     <DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup>
+    <ProtectRelease Condition="'$(ProtectRelease)' == ''">false</ProtectRelease>
+    <ProtectedOutputDir>$(MSBuildProjectDirectory)\dist\protected</ProtectedOutputDir>
+    <ProtectedOutputPath>$(ProtectedOutputDir)\Amare-Booster.exe</ProtectedOutputPath>
+    <VMProtectConPath Condition="'$(VMProtectConPath)' == ''">$(VMPROTECT_CON)</VMProtectConPath>
+    <VMProtectConPath Condition="'$(VMProtectConPath)' == '' and Exists('$(ProgramW6432)\VMProtect Ultimate\VMProtect_Con.exe')">$(ProgramW6432)\VMProtect Ultimate\VMProtect_Con.exe</VMProtectConPath>
+    <VMProtectConPath Condition="'$(VMProtectConPath)' == '' and Exists('$(ProgramW6432)\VMProtect Professional\VMProtect_Con.exe')">$(ProgramW6432)\VMProtect Professional\VMProtect_Con.exe</VMProtectConPath>
+    <VMProtectConPath Condition="'$(VMProtectConPath)' == '' and Exists('$(ProgramFiles)\VMProtect Ultimate\VMProtect_Con.exe')">$(ProgramFiles)\VMProtect Ultimate\VMProtect_Con.exe</VMProtectConPath>
+    <VMProtectConPath Condition="'$(VMProtectConPath)' == '' and Exists('$(ProgramFiles)\VMProtect Professional\VMProtect_Con.exe')">$(ProgramFiles)\VMProtect Professional\VMProtect_Con.exe</VMProtectConPath>
+    <VMProtectConPath Condition="'$(VMProtectConPath)' == '' and Exists('$(MSBuildProgramFiles32)\VMProtect Ultimate\VMProtect_Con.exe')">$(MSBuildProgramFiles32)\VMProtect Ultimate\VMProtect_Con.exe</VMProtectConPath>
+    <VMProtectConPath Condition="'$(VMProtectConPath)' == '' and Exists('$(MSBuildProgramFiles32)\VMProtect Professional\VMProtect_Con.exe')">$(MSBuildProgramFiles32)\VMProtect Professional\VMProtect_Con.exe</VMProtectConPath>
+    <VMProtectProjectPath Condition="'$(VMProtectProjectPath)' == ''">$(VMPROTECT_VMP)</VMProtectProjectPath>
+  </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.Management" />
-    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Core">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Drawing">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Management">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xaml">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="WindowsBase">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="PresentationCore">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="PresentationFramework">
+      <Private>False</Private>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="src\MainForm.cs" />
+    <ApplicationDefinition Include="src\App.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </ApplicationDefinition>
+    <Page Include="src\Themes\LiquidGlass.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="src\MainWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="src\DialogWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="src\App.xaml.cs">
+      <DependentUpon>App.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="src\MainWindow.xaml.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="src\DialogWindow.xaml.cs">
+      <DependentUpon>DialogWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="src\AssemblyInfo.cs" />
+    <Compile Include="src\DesktopAppearance.cs" />
     <Compile Include="src\HardwareVirtualization.cs" />
     <Compile Include="src\PlayerSession.cs" />
-    <Compile Include="src\Program.cs" />
-    <Compile Include="src\SessionDial.cs" />
     <Compile Include="src\TempCleanup.cs" />
-    <None Include="assets\amare.ico" />
+    <Resource Include="assets\amare.ico" />
     <None Include="src\app.manifest" />
     <None Include="README.md" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="PruneSystemCopyLocal" BeforeTargets="_CopyFilesMarkedCopyLocal">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="$([System.String]::Copy('%(FullPath)').StartsWith('$(SystemRoot)', System.StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+  </Target>
+  <Target Name="ProtectRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(ProtectRelease)' == 'true'">
+    <Delete Files="$(ProtectedOutputPath)" Condition="Exists('$(ProtectedOutputPath)')" />
+    <Error Condition="'$(VMProtectConPath)' == '' or !Exists('$(VMProtectConPath)')" Text="Protected Release build requires a licensed VMProtect Professional or Ultimate 3.8+ installation (VMProtect_Con.exe). Set VMPROTECT_CON or -p:VMProtectConPath to VMProtect_Con.exe, and keep license files outside the repository. Ordinary Release EXE remains usable at $(TargetPath)." />
+    <Error Condition="'$(VMProtectProjectPath)' != '' and !Exists('$(VMProtectProjectPath)')" Text="Configured VMProtect project file not found: $(VMProtectProjectPath)" />
+    <MakeDir Directories="$(ProtectedOutputDir)" />
+    <PropertyGroup>
+      <_VmpProjectArg Condition="'$(VMProtectProjectPath)' != ''"> -pf &quot;$(VMProtectProjectPath)&quot;</_VmpProjectArg>
+      <_VmpCommand>&quot;$(VMProtectConPath)&quot; &quot;$(TargetPath)&quot; &quot;$(ProtectedOutputPath)&quot;$(_VmpProjectArg) -we</_VmpCommand>
+    </PropertyGroup>
+    <Exec Command="$(_VmpCommand)" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_VmpExitCode" />
+    </Exec>
+    <Delete Files="$(ProtectedOutputPath)" Condition="'$(_VmpExitCode)' != '0' and Exists('$(ProtectedOutputPath)')" />
+    <Error Condition="'$(_VmpExitCode)' != '0'" Text="VMProtect_Con.exe exited with code $(_VmpExitCode). Verify your VMProtect Professional/Ultimate 3.8+ license and project settings. Ordinary Release EXE remains usable at $(TargetPath)." />
+    <Error Condition="!Exists('$(ProtectedOutputPath)')" Text="VMProtect_Con.exe completed without writing $(ProtectedOutputPath). Ordinary Release EXE remains usable at $(TargetPath)." />
+    <Message Importance="high" Text="Protected Release EXE written to $(ProtectedOutputPath)" />
+  </Target>
 </Project>

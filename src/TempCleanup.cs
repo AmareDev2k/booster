@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
@@ -105,6 +106,7 @@ namespace Amare
             return result;
         }
 
+        [Obfuscation(Feature = "virtualization", Exclude = false)]
         internal static string FormatSize(long bytes)
         {
             if (bytes < 1024) return bytes + " B";
