@@ -4,6 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:Amare"
         Title="Amare-Booster"
+        Icon="pack://application:,,,/Amare-Booster;component/assets/amare.ico"
         ResizeMode="NoResize"
         SizeToContent="WidthAndHeight"
         MinWidth="380"
@@ -68,6 +69,7 @@
                         Style="{StaticResource WindowControlButtonStyle}"
                         shell:WindowChrome.IsHitTestVisibleInChrome="True"
                         ToolTip="Close"
+                        AutomationProperties.Name="Close"
                         Click="OnCancelClick">
                     <Path Data="M 0,0 L 9,9 M 9,0 L 0,9"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"

@@ -62,10 +62,12 @@ namespace Amare
             {
                 dialog.Owner = owner;
                 dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                dialog.ShowInTaskbar = false;
             }
             else
             {
                 dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                dialog.ShowInTaskbar = true;
             }
             if (owner != null)
             {

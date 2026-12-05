@@ -47,6 +47,18 @@
         <GradientStop Color="#AD0C1017" Offset="1" />
     </LinearGradientBrush>
 
+    <LinearGradientBrush x:Key="TempBarBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#9E0E121B" Offset="0" />
+        <GradientStop Color="#960B0E15" Offset="1" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="TempBarEdgeBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="TempPreviewBgBrush" Color="#7A090C12" />
+    <SolidColorBrush x:Key="TempBadgeBgBrush" Color="#1F38BDF8" />
+    <SolidColorBrush x:Key="TempBadgeBorderBrush" Color="#557DD3FC" />
+    <SolidColorBrush x:Key="TempAttentionBgBrush" Color="#24FBBF24" />
+    <SolidColorBrush x:Key="TempAttentionBorderBrush" Color="#66FBBF24" />
+
     <LinearGradientBrush x:Key="GlassEdgeBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#3BFFFFFF" Offset="0" />
         <GradientStop Color="#17FFFFFF" Offset="0.48" />
@@ -702,5 +714,82 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- Compact Glass Action Button (per-row Scan / Select all / Clear) -->
+    <Style x:Key="CompactGlassButtonStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonStyle}">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="11,0" />
+    </Style>
+
+    <!-- Liquid Glass CheckBox for Eligible Temp Items -->
+    <Style x:Key="GlassItemCheckBoxStyle" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource LiquidFocusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="Box"
+                            Width="16"
+                            Height="16"
+                            CornerRadius="5"
+                            Background="#14FFFFFF"
+                            BorderBrush="#42FFFFFF"
+                            BorderThickness="1"
+                            SnapsToDevicePixels="True">
+                        <Path x:Name="CheckMark"
+                              Data="M 3,8.2 L 6.5,11.5 L 12.5,4.5"
+                              Stroke="{StaticResource InkOnAccentBrush}"
+                              StrokeThickness="1.8"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round"
+                              Visibility="Collapsed"
+                              SnapsToDevicePixels="False" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="#75FFFFFF" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Box" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Slim Dark Glass ScrollBar -->
+    <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="7" />
+        <Setter Property="MinWidth" Value="7" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="Transparent" Margin="1,2">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border CornerRadius="3" Background="#32FFFFFF" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

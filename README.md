@@ -2,7 +2,7 @@
 
 Amare-Booster is a native Windows desktop utility (WPF / .NET Framework 4.8) for BlueStacks and MSI App Player. It elevates the emulator's Windows process CPU scheduling priority and execution speed when available during a session and restores the original process settings when you stop the boost or close the window.
 
-![Amare-Booster in standby with the Liquid Glass session view, emulator target, hardware virtualization status, and temp cleanup](assets/preview.png)
+![Amare-Booster Liquid Glass interface showing ready session state, emulator controls, and User Temp / Windows Temp scan results](assets/preview.png)
 
 ## Build the Ordinary EXE in Visual Studio
 
@@ -40,15 +40,16 @@ Pass `--debug` to build `bin\Debug\Amare-Booster.exe`, or `--batch` to skip the 
 
 ## Opt-in Protected Release Build (VMProtect 3.8+)
 
-An opt-in protected Release target applies managed IL code virtualization selectively using **VMProtect Professional or Ultimate 3.8+** (`VMProtect_Con.exe`), which supports `.NET Framework 4.8` `AnyCPU` WPF executables.
+An opt-in protected Release target applies managed IL code virtualization selectively using **VMProtect Professional or Ultimate 3.8+** (`VMProtect_Con.exe`), keeping Amare-Booster compatible with its managed `.NET Framework 4.8` `AnyCPU` WPF target (preserving a valid CLR runtime directory rather than emitting a native-only non-CLR binary).
 
 - **Selective virtualization scope:** Only `TempCleanup.FormatSize` (`src\TempCleanup.cs`, outside UI rendering and the emulator polling loop) is marked with `[Obfuscation(Feature = "virtualization", Exclude = false)]`. WPF UI types (`App`, `MainWindow`, `DialogWindow`, `DesktopAppearance`) carry `[Obfuscation(Feature = "renaming", Exclude = true, ApplyToMembers = true)]` so XAML/BAML resolution stays intact.
 - **Keep licenses outside the repository:** Do not place VMProtect license files, serial keys, or user-specific `.vmp` files inside the repository. Install and license VMProtect locally on the build machine.
-- **Required edition & version:** **VMProtect Professional or Ultimate 3.8+** (the Lite edition omits `VMProtect_Con.exe`, and Demo builds are unsuitable for release distribution).
+- **Required edition & version:** **VMProtect Professional or Ultimate 3.8+** (the Lite edition omits `VMProtect_Con.exe`, and Demo/evaluation builds are rejected).
+- **Staged verification & publication:** The MSBuild `ProtectRelease` target runs `VMProtect_Con.exe` in a clean staging directory (`obj\Release\vmp-staging\`), verifies from `VMProtect_Con.exe`'s exit code, console log (rejecting Demo/trial banners), and transformed output (`TempCleanup.FormatSize` IL change or log confirmation) that protection actually succeeded, and publishes `dist\protected\Amare-Booster.exe` only after verification passes.
 
 ### Configure the Protector Path
 
-`Amare-Booster.csproj` automatically probes the standard `Program Files\VMProtect Ultimate\VMProtect_Con.exe` and `Program Files\VMProtect Professional\VMProtect_Con.exe` directories. If VMProtect is installed elsewhere, set `VMPROTECT_CON` in your environment (or pass `-p:VMProtectConPath=...` to MSBuild):
+`Amare-Booster.csproj` automatically probes standard `Program Files\VMProtect Ultimate\VMProtect_Con.exe` and `Program Files\VMProtect Professional\VMProtect_Con.exe` directories. If VMProtect is installed elsewhere, set `VMPROTECT_CON` in your environment (or pass `-p:VMProtectConPath=...` to MSBuild):
 
 ```powershell
 $env:VMPROTECT_CON = "C:\Tools\VMProtect\VMProtect_Con.exe"
@@ -70,13 +71,13 @@ Or directly via MSBuild:
 MSBuild.exe Amare-Booster.sln /t:Build /p:Configuration=Release;Platform="Any CPU";ProtectRelease=true
 ```
 
-When VMProtect succeeds, the protected executable is written to:
+When VMProtect succeeds and staging verification passes, the protected executable is written to:
 
 ```text
 dist\protected\Amare-Booster.exe
 ```
 
-If `VMProtect_Con.exe` or a valid license is unavailable on your PC, the protected step exits with an explicit error identifying what is missing, writes nothing to `dist\protected\Amare-Booster.exe`, and leaves the ordinary Release executable at `dist\Amare-Booster.exe` usable and unchanged.
+If `VMProtect_Con.exe` or a valid license is unavailable on your PC, the protected step exits with an explicit error identifying what is missing, writes nothing to `dist\protected\Amare-Booster.exe`, and leaves the ordinary Release executable at `dist\Amare-Booster.exe` usable and unchanged. Note: `--debug` and `--protected` cannot be combined.
 
 ## Using Amare-Booster
 
@@ -108,6 +109,12 @@ The **Virtualization (VT-x / AMD-V)** readout queries Windows once at startup an
 | **Not exposed** | Windows reports neither the firmware flag nor an active hypervisor. |
 | **Unknown** | Windows WMI could not provide enough information to determine hypervisor status. |
 
-## Clean Temporary Files
+## Clean Temporary Files & Scan Rules
 
-Select **Scan temp files** to preview the count and total size of `.tmp` files older than seven days directly inside `%LOCALAPPDATA%\Temp`. Confirm **Yes** in the prompt to permanently delete the previewed files (locked, changed, read-only, system, hidden, and linked files are skipped). Stopping a boost restores process scheduling settings only; deleted temp files are not restored.
+Amare-Booster resolves the actual **User Temp** and **Windows Temp** paths on your PC—accounting for redirected `TEMP`/`TMP` environment variables and UAC elevation under a different Windows account—and validates each root before allowing scans or deletion (blocking drive roots, protected Windows/user-profile roots, and roots that are themselves junctions or symbolic links).
+
+- **Scan separately or together:** Use **Scan temp files** to scan both **User Temp** and **Windows Temp** together (click **Cancel** at any time while scanning), or click **Scan** beside either row to scan that folder alone.
+- **Nested traversal without link traversal:** Scans ordinary files inside nested directories while skipping junctions and symbolic links rather than following them outside the root.
+- **Clear status & filter breakdown:** Each row displays its resolved path, files found, eligible files, eligible bytes, skipped/inaccessible items, and distinguishes **empty folders**, **access-denied folders**, and **folders with only ineligible files** (showing why files were excluded, such as non-`.tmp` extensions, `.tmp` files modified within 7 days, or read-only/system/hidden/hardlinked files).
+- **Default policy & explicit selection:** Only `.tmp` files older than **7 days** (with `Links == 1` and without read-only/system/hidden/reparse attributes) are eligible. Found files are **never auto-selected**; **Clean** stays disabled until you select one or more previewed files and confirm the prompt.
+- **Revalidation before deletion:** Before removing any selected file, Amare-Booster revalidates the cleanup root, opens the file exclusively, verifies handle identity (`Volume`, `IndexHigh`, `IndexLow`), modification time, size, age, link count, and canonical path containment inside the root, skipping locked, changed, or replaced files and reporting exact removed/bytes/skipped counts.

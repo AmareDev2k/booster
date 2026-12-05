@@ -119,20 +119,34 @@
     </ItemGroup>
   </Target>
   <Target Name="ProtectRelease" Condition="'$(Configuration)' == 'Release' and '$(ProtectRelease)' == 'true'">
+    <PropertyGroup>
+      <_VmpStageDir>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)vmp-staging</_VmpStageDir>
+      <_VmpStageIn>$(_VmpStageDir)\Amare-Booster.exe</_VmpStageIn>
+      <_VmpStageOut>$(_VmpStageDir)\Amare-Booster.protected.exe</_VmpStageOut>
+      <_VmpStageLog>$(_VmpStageDir)\vmprotect.log</_VmpStageLog>
+      <_VmpProjectArg Condition="'$(VMProtectProjectPath)' != ''"> -pf &quot;$(VMProtectProjectPath)&quot;</_VmpProjectArg>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_VmpStageDir)" Condition="Exists('$(_VmpStageDir)')" />
     <Delete Files="$(ProtectedOutputPath)" Condition="Exists('$(ProtectedOutputPath)')" />
     <Error Condition="'$(VMProtectConPath)' == '' or !Exists('$(VMProtectConPath)')" Text="Protected Release build requires a licensed VMProtect Professional or Ultimate 3.8+ installation (VMProtect_Con.exe). Set VMPROTECT_CON or -p:VMProtectConPath to VMProtect_Con.exe, and keep license files outside the repository. Ordinary Release EXE remains usable at $(TargetPath)." />
     <Error Condition="'$(VMProtectProjectPath)' != '' and !Exists('$(VMProtectProjectPath)')" Text="Configured VMProtect project file not found: $(VMProtectProjectPath)" />
-    <MakeDir Directories="$(ProtectedOutputDir)" />
-    <PropertyGroup>
-      <_VmpProjectArg Condition="'$(VMProtectProjectPath)' != ''"> -pf &quot;$(VMProtectProjectPath)&quot;</_VmpProjectArg>
-      <_VmpCommand>&quot;$(VMProtectConPath)&quot; &quot;$(TargetPath)&quot; &quot;$(ProtectedOutputPath)&quot;$(_VmpProjectArg) -we</_VmpCommand>
-    </PropertyGroup>
-    <Exec Command="$(_VmpCommand)" IgnoreExitCode="true">
+    <MakeDir Directories="$(_VmpStageDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(_VmpStageIn)" />
+    <Exec Command="&quot;$(VMProtectConPath)&quot; &quot;$(_VmpStageIn)&quot; &quot;$(_VmpStageOut)&quot;$(_VmpProjectArg) -we &gt; &quot;$(_VmpStageLog)&quot; 2&gt;&amp;1" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_VmpExitCode" />
     </Exec>
-    <Delete Files="$(ProtectedOutputPath)" Condition="'$(_VmpExitCode)' != '0' and Exists('$(ProtectedOutputPath)')" />
+    <ReadLinesFromFile File="$(_VmpStageLog)" Condition="Exists('$(_VmpStageLog)')">
+      <Output TaskParameter="Lines" ItemName="_VmpLogLines" />
+    </ReadLinesFromFile>
+    <Message Importance="high" Text="%(_VmpLogLines.Identity)" Condition="'@(_VmpLogLines)' != ''" />
     <Error Condition="'$(_VmpExitCode)' != '0'" Text="VMProtect_Con.exe exited with code $(_VmpExitCode). Verify your VMProtect Professional/Ultimate 3.8+ license and project settings. Ordinary Release EXE remains usable at $(TargetPath)." />
-    <Error Condition="!Exists('$(ProtectedOutputPath)')" Text="VMProtect_Con.exe completed without writing $(ProtectedOutputPath). Ordinary Release EXE remains usable at $(TargetPath)." />
-    <Message Importance="high" Text="Protected Release EXE written to $(ProtectedOutputPath)" />
+    <Error Condition="!Exists('$(_VmpStageOut)')" Text="VMProtect_Con.exe completed without writing staged output $(_VmpStageOut). Ordinary Release EXE remains usable at $(TargetPath)." />
+    <Exec Command="powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;$log = Get-Content -Raw -LiteralPath '$(_VmpStageLog)'; if ($log -match '(?i)\b(demo|trial|unregistered|evaluation)\b') { Write-Error 'VMProtect ran in demo or unlicensed mode.'; exit 2 }; $inHash = (Get-FileHash -Algorithm SHA256 -LiteralPath '$(_VmpStageIn)').Hash; $outHash = (Get-FileHash -Algorithm SHA256 -LiteralPath '$(_VmpStageOut)').Hash; if ($inHash -eq $outHash) { Write-Error 'Staged output matches unprotected input; protection did not run.'; exit 3 }; $ilChanged = $false; try { $inAsm = [System.Reflection.Assembly]::ReflectionOnlyLoad([System.IO.File]::ReadAllBytes('$(_VmpStageIn)')); $outAsm = [System.Reflection.Assembly]::ReflectionOnlyLoad([System.IO.File]::ReadAllBytes('$(_VmpStageOut)')); $flags = [System.Reflection.BindingFlags]'Static,NonPublic,Public'; $inM = $inAsm.GetType('Amare.TempCleanup').GetMethod('FormatSize', $flags); $outM = $outAsm.GetType('Amare.TempCleanup').GetMethod('FormatSize', $flags); $inIL = [System.Convert]::ToBase64String($inM.GetMethodBody().GetILAsByteArray()); $outIL = [System.Convert]::ToBase64String($outM.GetMethodBody().GetILAsByteArray()); $ilChanged = ($inIL -ne $outIL) } catch { $ilChanged = $false }; if (($log -notmatch '(?i)FormatSize') -and -not $ilChanged) { Write-Error 'Build output did not confirm TempCleanup.FormatSize was protected and IL was unchanged.'; exit 4 }; Write-Output ('Verified protected TempCleanup.FormatSize in staging output (SHA-256: ' + $outHash + ', ILChanged=' + $ilChanged + ')')&quot;" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_VmpVerifyCode" />
+    </Exec>
+    <Error Condition="'$(_VmpVerifyCode)' != '0'" Text="Staged protected artifact failed verification (code $(_VmpVerifyCode)). Ordinary Release EXE remains usable at $(TargetPath); nothing was published to $(ProtectedOutputPath)." />
+    <MakeDir Directories="$(ProtectedOutputDir)" />
+    <Copy SourceFiles="$(_VmpStageOut)" DestinationFiles="$(ProtectedOutputPath)" OverwriteReadOnlyFiles="true" />
+    <Message Importance="high" Text="Verified and published Protected Release EXE to $(ProtectedOutputPath)" />
   </Target>
 </Project>

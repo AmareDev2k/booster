@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -31,17 +35,28 @@ namespace Amare
 
         private readonly PlayerSession session = new PlayerSession();
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        private readonly ObservableCollection<TempFile> eligibleItems = new ObservableCollection<TempFile>();
+
+        private TempRootsResolution tempRoots;
+        private TempRootScanResult userScanResult;
+        private TempRootScanResult winScanResult;
+        private CancellationTokenSource cleanupCts;
         private SessionState currentState = SessionState.Standby;
         private string lastHeadline = string.Empty;
         private bool running;
         private bool restorePending;
+        private bool scanning;
         private bool cleaning;
+        private bool scanningUser;
+        private bool scanningWin;
         private bool hasShown;
 
         public MainWindow()
         {
             InitializeComponent();
             DesktopAppearance.ConfigureWindowFrame(this);
+
+            EligibleFilesList.ItemsSource = eligibleItems;
 
             AnimationsCheck.IsChecked = DesktopAppearance.WindowsAnimationsEnabled();
             AnimationsCheck.Checked += OnMotionToggleChanged;
@@ -58,10 +73,12 @@ namespace Amare
             Closing += OnWindowClosing;
             Closed += delegate
             {
+                CancelTempWork();
                 timer.Stop();
                 session.Stop();
             };
 
+            RefreshResolvedTempRoots();
             UpdateMotionState();
             UpdateView();
         }
@@ -95,6 +112,8 @@ namespace Amare
             bool motion = MotionEnabled;
             DesktopAppearance.SetMotionEnabled(this, motion);
             UpdateSearchingPulse(currentState, motion);
+            UpdateScanBarAnimation(UserScanTrack, UserScanSweep, UserScanSweepX, scanningUser, motion);
+            UpdateScanBarAnimation(WinScanTrack, WinScanSweep, WinScanSweepX, scanningWin, motion);
             if (!motion)
             {
                 FocalContentPanel.BeginAnimation(OpacityProperty, null);
@@ -103,6 +122,37 @@ namespace Amare
                 FocalSlide.Y = 0;
                 ActiveGlassGlow.BeginAnimation(OpacityProperty, null);
                 ActiveGlassGlow.Opacity = currentState == SessionState.Active ? 1.0 : 0.0;
+            }
+        }
+
+        private static void UpdateScanBarAnimation(Border track, Border sweep, TranslateTransform transform, bool active, bool motion)
+        {
+            if (!active)
+            {
+                transform.BeginAnimation(TranslateTransform.XProperty, null);
+                transform.X = -120;
+                track.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            track.Visibility = Visibility.Visible;
+            if (motion)
+            {
+                sweep.Width = 120;
+                sweep.Opacity = 1.0;
+                var anim = new DoubleAnimation(-120.0, 720.0, TimeSpan.FromMilliseconds(1050))
+                {
+                    RepeatBehavior = RepeatBehavior.Forever,
+                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                };
+                transform.BeginAnimation(TranslateTransform.XProperty, anim);
+            }
+            else
+            {
+                transform.BeginAnimation(TranslateTransform.XProperty, null);
+                transform.X = 0;
+                sweep.Width = 680;
+                sweep.Opacity = 0.45;
             }
         }
 
@@ -180,6 +230,7 @@ namespace Amare
                 return;
             }
             running = true;
+            UpdateView();
             timer.Start();
             Poll();
         }
@@ -344,46 +395,390 @@ namespace Amare
             }
         }
 
-        private async void OnCleanClick(object sender, RoutedEventArgs e)
+        private void RefreshResolvedTempRoots()
         {
-            await RunCleanup();
+            tempRoots = TempCleanup.ResolveRoots();
+            ApplyRootDisplay(tempRoots.UserTemp, UserTempPathText, UserContextBadge, UserContextBadgeText, UserTempSummaryText, ScanUserButton, userScanResult);
+            ApplyRootDisplay(tempRoots.WindowsTemp, WinTempPathText, WinContextBadge, WinContextBadgeText, WinTempSummaryText, ScanWinButton, winScanResult);
         }
 
-        private async Task RunCleanup()
+        private void ApplyRootDisplay(
+            TempRootInfo info,
+            TextBlock pathText,
+            Border badge,
+            TextBlock badgeText,
+            TextBlock summaryText,
+            Button scanButton,
+            TempRootScanResult existingResult)
         {
-            if (cleaning) return;
-            cleaning = true;
-            CleanButton.IsEnabled = false;
+            pathText.Text = string.IsNullOrEmpty(info.Path) ? "(unavailable)" : info.Path;
+            string tip = info.Path;
+            if (info.IsDifferentAccountContext)
+            {
+                badge.Visibility = Visibility.Visible;
+                badgeText.Text = "Elevated account";
+                tip += "\nResolved under an elevated account context.";
+            }
+            else if (info.IsRedirected)
+            {
+                badge.Visibility = Visibility.Visible;
+                badgeText.Text = "Redirected";
+                tip += "\nRedirected TEMP/TMP path.";
+            }
+            else
+            {
+                badge.Visibility = Visibility.Collapsed;
+            }
+
+            if (!info.IsValid && !info.IsAccessDenied)
+            {
+                tip += "\nValidation blocked: " + info.ValidationError;
+                summaryText.Text = "Unavailable — " + info.ValidationError;
+                summaryText.Foreground = (Brush)FindResource("AttentionBrush");
+                scanButton.IsEnabled = false;
+            }
+            else if (existingResult == null)
+            {
+                summaryText.Text = info.IsAccessDenied
+                    ? "Access denied by Windows · Ready to re-check."
+                    : "Ready to scan.";
+                summaryText.Foreground = (Brush)FindResource(info.IsAccessDenied ? "AttentionBrush" : "InkSecondaryBrush");
+                scanButton.IsEnabled = !scanning && !cleaning;
+            }
+            pathText.ToolTip = tip;
+        }
+
+        private async void OnCleanClick(object sender, RoutedEventArgs e)
+        {
+            if (scanning)
+            {
+                CancelTempWork();
+                return;
+            }
+            await ScanTempTargetsAsync(true, true);
+        }
+
+        private async void OnScanUserClick(object sender, RoutedEventArgs e)
+        {
+            if (scanning || cleaning) return;
+            await ScanTempTargetsAsync(true, false);
+        }
+
+        private async void OnScanWinClick(object sender, RoutedEventArgs e)
+        {
+            if (scanning || cleaning) return;
+            await ScanTempTargetsAsync(false, true);
+        }
+
+        private void CancelTempWork()
+        {
+            var cts = cleanupCts;
+            if (cts != null && !cts.IsCancellationRequested)
+            {
+                try { cts.Cancel(); }
+                catch (ObjectDisposedException) { }
+            }
+        }
+
+        private async Task ScanTempTargetsAsync(bool includeUser, bool includeWin)
+        {
+            if (scanning || cleaning) return;
+
+            RefreshResolvedTempRoots();
+            scanning = true;
+            scanningUser = includeUser;
+            scanningWin = includeWin;
+
+            CleanButton.Content = "Cancel";
+            ScanUserButton.IsEnabled = false;
+            ScanWinButton.IsEnabled = false;
+            CleanSelectedButton.IsEnabled = false;
+            SelectAllButton.IsEnabled = false;
+            ClearSelectionButton.IsEnabled = false;
+
+            if (includeUser)
+            {
+                UserTempSummaryText.Foreground = (Brush)FindResource("InkSecondaryBrush");
+                UserTempSummaryText.Text = "Scanning nested folders…";
+            }
+            if (includeWin)
+            {
+                WinTempSummaryText.Foreground = (Brush)FindResource("InkSecondaryBrush");
+                WinTempSummaryText.Text = "Scanning nested folders…";
+            }
+            CleanupInfoText.Text = includeUser && includeWin
+                ? "Scanning User Temp and Windows Temp…"
+                : includeUser ? "Scanning User Temp…" : "Scanning Windows Temp…";
+            UpdateMotionState();
+
+            var cts = new CancellationTokenSource();
+            cleanupCts = cts;
+
+            Action<TempScanProgress> progressHandler = delegate(TempScanProgress p)
+            {
+                Dispatcher.BeginInvoke((Action)delegate
+                {
+                    if (!IsLoaded || cts.IsCancellationRequested) return;
+                    string line = "Scanning… " + p.FilesFound + " found · " + p.EligibleCount + " eligible (" +
+                        TempCleanup.FormatSize(p.EligibleBytes) + ")" +
+                        (p.SkippedOrInaccessible > 0 ? " · " + p.SkippedOrInaccessible + " skipped" : string.Empty);
+                    if (p.Kind == TempRootKind.UserTemp) UserTempSummaryText.Text = line;
+                    else WinTempSummaryText.Text = line;
+                });
+            };
+
             try
             {
-                CleanupInfoText.Text = "Scanning your user Temp folder…";
-                var files = await Task.Run(() => TempCleanup.Scan(TempCleanup.UserFolder));
-                if (!IsLoaded) return;
-                if (files.Count == 0)
+                if (includeUser)
                 {
-                    CleanupInfoText.Text = "No eligible temp files found.";
-                    return;
+                    var res = await Task.Run(() => TempCleanup.ScanRoot(tempRoots.UserTemp, cts.Token, progressHandler), cts.Token);
+                    if (!IsLoaded) return;
+                    userScanResult = res;
+                    ApplyScanResultToRow(res, UserTempSummaryText);
+                    scanningUser = false;
+                    UpdateMotionState();
                 }
-                string size = TempCleanup.FormatSize(files.Sum(f => f.Size));
-                string summary = files.Count + " eligible file(s) · " + size;
-                CleanupInfoText.Text = summary;
-                if (!DialogWindow.ShowMessage(
-                        this,
-                        "Clean temporary files",
-                        "Permanently remove " + files.Count + " old .tmp file(s) (" + size + ") from\n" +
-                        TempCleanup.UserFolder + "?\n\nFiles in use or changed since the scan will be skipped.",
-                        true,
-                        false))
+
+                if (includeWin)
                 {
-                    return;
+                    var res = await Task.Run(() => TempCleanup.ScanRoot(tempRoots.WindowsTemp, cts.Token, progressHandler), cts.Token);
+                    if (!IsLoaded) return;
+                    winScanResult = res;
+                    ApplyScanResultToRow(res, WinTempSummaryText);
+                    scanningWin = false;
+                    UpdateMotionState();
                 }
-                CleanupInfoText.Text = "Removing the confirmed files…";
-                var result = await Task.Run(() => TempCleanup.Clean(files));
+
+                RebuildEligiblePreviewList(includeUser, includeWin);
+                CleanupInfoText.Text = ".tmp files older than 7 days · Skips junctions & symlinks · Confirm selected files before removal.";
+            }
+            catch (OperationCanceledException)
+            {
                 if (IsLoaded)
                 {
-                    CleanupInfoText.Text = result.Removed + " removed · " + TempCleanup.FormatSize(result.Bytes) +
-                        " · " + result.Skipped + " skipped";
+                    if (includeUser && scanningUser)
+                    {
+                        UserTempSummaryText.Text = "Scan cancelled — no files deleted.";
+                        UserTempSummaryText.Foreground = (Brush)FindResource("InkSecondaryBrush");
+                    }
+                    if (includeWin && scanningWin)
+                    {
+                        WinTempSummaryText.Text = "Scan cancelled — no files deleted.";
+                        WinTempSummaryText.Foreground = (Brush)FindResource("InkSecondaryBrush");
+                    }
+                    CleanupInfoText.Text = "Scan cancelled. No files were deleted.";
                 }
+            }
+            catch (Exception ex)
+            {
+                if (IsLoaded)
+                {
+                    CleanupInfoText.Text = "Scan could not finish.";
+                    DialogWindow.ShowMessage(this, "Temp scan error", ex.Message, false, true);
+                }
+            }
+            finally
+            {
+                scanning = false;
+                scanningUser = false;
+                scanningWin = false;
+                cleanupCts = null;
+                cts.Dispose();
+                if (IsLoaded)
+                {
+                    CleanButton.Content = "Scan temp files";
+                    CleanButton.IsEnabled = true;
+                    ScanUserButton.IsEnabled = tempRoots.UserTemp.IsValid || tempRoots.UserTemp.IsAccessDenied;
+                    ScanWinButton.IsEnabled = tempRoots.WindowsTemp.IsValid || tempRoots.WindowsTemp.IsAccessDenied;
+                    UpdateMotionState();
+                    UpdateSelectionSummary();
+                }
+            }
+        }
+
+        private void ApplyScanResultToRow(TempRootScanResult res, TextBlock summaryText)
+        {
+            string baseStats = res.FilesFound + " found · " + res.EligibleCount + " eligible (" +
+                TempCleanup.FormatSize(res.EligibleBytes) + ")" +
+                (res.SkippedOrInaccessible > 0 ? " · " + res.SkippedOrInaccessible + " skipped" : string.Empty);
+
+            switch (res.Status)
+            {
+                case TempRootStatus.Empty:
+                    summaryText.Foreground = (Brush)FindResource("InkSecondaryBrush");
+                    summaryText.Text = "0 found · 0 eligible (0 B) — Empty folder.";
+                    break;
+                case TempRootStatus.AccessDenied:
+                    summaryText.Foreground = (Brush)FindResource("AttentionBrush");
+                    summaryText.Text = "Access denied by Windows · 0 eligible.";
+                    break;
+                case TempRootStatus.InvalidRoot:
+                    summaryText.Foreground = (Brush)FindResource("AttentionBrush");
+                    summaryText.Text = "Unavailable — " + res.DetailMessage;
+                    break;
+                case TempRootStatus.PartialAccess:
+                case TempRootStatus.NoEligibleFiles:
+                    summaryText.Foreground = (Brush)FindResource(res.Status == TempRootStatus.PartialAccess ? "AttentionBrush" : "InkSecondaryBrush");
+                    summaryText.Text = baseStats + " — " + res.DetailMessage;
+                    break;
+                case TempRootStatus.EligibleFound:
+                    summaryText.Foreground = (Brush)FindResource("InkPrimaryBrush");
+                    summaryText.Text = string.IsNullOrEmpty(res.DetailMessage) || res.DetailMessage == "Ready for selection."
+                        ? baseStats
+                        : baseStats + " · " + res.DetailMessage;
+                    break;
+                default:
+                    summaryText.Foreground = (Brush)FindResource("InkSecondaryBrush");
+                    summaryText.Text = res.DetailMessage;
+                    break;
+            }
+        }
+
+        private void RebuildEligiblePreviewList(bool replaceUser, bool replaceWin)
+        {
+            for (int i = eligibleItems.Count - 1; i >= 0; i--)
+            {
+                var item = eligibleItems[i];
+                if ((replaceUser && item.RootKind == TempRootKind.UserTemp) ||
+                    (replaceWin && item.RootKind == TempRootKind.WindowsTemp))
+                {
+                    item.PropertyChanged -= OnTempItemPropertyChanged;
+                    eligibleItems.RemoveAt(i);
+                }
+            }
+
+            if (replaceUser && userScanResult != null) AddScanItems(userScanResult);
+            if (replaceWin && winScanResult != null) AddScanItems(winScanResult);
+
+            CleanupPreviewPanel.Visibility = eligibleItems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            PreviewHeaderText.Text = eligibleItems.Count + " eligible file(s) — select items to remove";
+            UpdateSelectionSummary();
+        }
+
+        private void AddScanItems(TempRootScanResult res)
+        {
+            foreach (var item in res.EligibleFiles)
+            {
+                item.IsSelected = false;
+                item.PropertyChanged += OnTempItemPropertyChanged;
+                eligibleItems.Add(item);
+            }
+        }
+
+        private void OnTempItemPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (string.Equals(e.PropertyName, "IsSelected", StringComparison.Ordinal))
+            {
+                UpdateSelectionSummary();
+            }
+        }
+
+        private void UpdateSelectionSummary()
+        {
+            int selectedCount = 0;
+            long selectedBytes = 0;
+            foreach (var item in eligibleItems)
+            {
+                if (item.IsSelected)
+                {
+                    selectedCount++;
+                    selectedBytes += item.Size;
+                }
+            }
+
+            SelectionSummaryText.Text = selectedCount + " of " + eligibleItems.Count + " selected (" +
+                TempCleanup.FormatSize(selectedBytes) + ")";
+            SelectAllButton.IsEnabled = !scanning && !cleaning && eligibleItems.Count > 0 && selectedCount < eligibleItems.Count;
+            ClearSelectionButton.IsEnabled = !scanning && !cleaning && selectedCount > 0;
+            CleanSelectedButton.IsEnabled = !scanning && !cleaning && selectedCount > 0;
+        }
+
+        private void OnSelectAllTempClick(object sender, RoutedEventArgs e)
+        {
+            foreach (var item in eligibleItems) item.IsSelected = true;
+            UpdateSelectionSummary();
+        }
+
+        private void OnClearTempSelectionClick(object sender, RoutedEventArgs e)
+        {
+            foreach (var item in eligibleItems) item.IsSelected = false;
+            UpdateSelectionSummary();
+        }
+
+        private async void OnCleanSelectedClick(object sender, RoutedEventArgs e)
+        {
+            await RunSelectedCleanupAsync();
+        }
+
+        private async Task RunSelectedCleanupAsync()
+        {
+            if (scanning || cleaning) return;
+
+            var selected = eligibleItems.Where(f => f.IsSelected).ToList();
+            if (selected.Count == 0) return;
+
+            long selectedBytes = selected.Sum(f => f.Size);
+            string sizeLabel = TempCleanup.FormatSize(selectedBytes);
+
+            if (!DialogWindow.ShowMessage(
+                    this,
+                    "Clean temporary files",
+                    "Permanently remove " + selected.Count + " selected .tmp file(s) (" + sizeLabel + ")?\n\n" +
+                    "Each cleanup root and file handle will be revalidated before deletion. Locked, changed, or linked files will be skipped.",
+                    true,
+                    false))
+            {
+                return;
+            }
+
+            cleaning = true;
+            CleanButton.IsEnabled = false;
+            ScanUserButton.IsEnabled = false;
+            ScanWinButton.IsEnabled = false;
+            SelectAllButton.IsEnabled = false;
+            ClearSelectionButton.IsEnabled = false;
+            CleanSelectedButton.IsEnabled = false;
+            CleanupInfoText.Text = "Revalidating and removing " + selected.Count + " selected file(s)…";
+
+            var cts = new CancellationTokenSource();
+            cleanupCts = cts;
+            try
+            {
+                var result = await Task.Run(() => TempCleanup.Clean(selected, cts.Token), cts.Token);
+                if (!IsLoaded) return;
+
+                for (int i = eligibleItems.Count - 1; i >= 0; i--)
+                {
+                    var item = eligibleItems[i];
+                    if (result.RemovedItems.Contains(item))
+                    {
+                        item.PropertyChanged -= OnTempItemPropertyChanged;
+                        eligibleItems.RemoveAt(i);
+                        UpdateScanResultAfterDeletion(item);
+                    }
+                    else
+                    {
+                        item.IsSelected = false;
+                    }
+                }
+
+                if (userScanResult != null) ApplyScanResultToRow(userScanResult, UserTempSummaryText);
+                if (winScanResult != null) ApplyScanResultToRow(winScanResult, WinTempSummaryText);
+
+                string summary = result.Removed + " removed · " + TempCleanup.FormatSize(result.Bytes) +
+                    " · " + result.Skipped + " skipped";
+                CleanupInfoText.Text = summary;
+                PreviewHeaderText.Text = eligibleItems.Count > 0
+                    ? eligibleItems.Count + " remaining eligible file(s) · " + summary
+                    : summary;
+                if (eligibleItems.Count == 0)
+                {
+                    CleanupPreviewPanel.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                if (IsLoaded) CleanupInfoText.Text = "Cleanup cancelled.";
             }
             catch (Exception ex)
             {
@@ -396,12 +791,42 @@ namespace Amare
             finally
             {
                 cleaning = false;
-                if (IsLoaded) CleanButton.IsEnabled = true;
+                cleanupCts = null;
+                cts.Dispose();
+                if (IsLoaded)
+                {
+                    CleanButton.IsEnabled = true;
+                    ScanUserButton.IsEnabled = tempRoots.UserTemp.IsValid || tempRoots.UserTemp.IsAccessDenied;
+                    ScanWinButton.IsEnabled = tempRoots.WindowsTemp.IsValid || tempRoots.WindowsTemp.IsAccessDenied;
+                    UpdateSelectionSummary();
+                }
+            }
+        }
+
+        private void UpdateScanResultAfterDeletion(TempFile removedItem)
+        {
+            var res = removedItem.RootKind == TempRootKind.WindowsTemp ? winScanResult : userScanResult;
+            if (res == null) return;
+            res.EligibleFiles.Remove(removedItem);
+            if (res.FilesFound > 0) res.FilesFound--;
+            if (res.EligibleCount > 0) res.EligibleCount--;
+            res.EligibleBytes = Math.Max(0, res.EligibleBytes - removedItem.Size);
+            if (res.EligibleCount == 0 && res.FilesFound == 0 && res.SkippedOrInaccessible == 0)
+            {
+                res.Status = TempRootStatus.Empty;
+                res.DetailMessage = "Empty folder — 0 files found.";
+            }
+            else if (res.EligibleCount == 0)
+            {
+                res.Status = TempRootStatus.NoEligibleFiles;
+                if (string.IsNullOrEmpty(res.DetailMessage) || res.DetailMessage == "Ready for selection.")
+                    res.DetailMessage = "No remaining eligible .tmp files older than 7 days.";
             }
         }
 
         private void OnWindowClosing(object sender, CancelEventArgs e)
         {
+            CancelTempWork();
             timer.Stop();
             running = false;
             restorePending = !session.Stop();

@@ -5,8 +5,10 @@
         xmlns:local="clr-namespace:Amare"
         Title="Amare-Booster"
         Icon="pack://application:,,,/Amare-Booster;component/assets/amare.ico"
-        Width="720"
-        Height="524"
+        Width="760"
+        SizeToContent="Height"
+        MinHeight="520"
+        MaxHeight="820"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
@@ -30,7 +32,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="52" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -113,7 +115,8 @@
             <!-- Focal Session Stage -->
             <Border x:Name="SessionStageBorder"
                     Grid.Row="1"
-                    Margin="24,6,24,14"
+                    MinHeight="164"
+                    Margin="24,4,24,10"
                     CornerRadius="20"
                     ClipToBounds="True"
                     Background="{StaticResource GlassSurfaceBrush}"
@@ -141,7 +144,7 @@
 
                     <StackPanel VerticalAlignment="Center"
                                 HorizontalAlignment="Center"
-                                Margin="28,22">
+                                Margin="28,16">
                         <StackPanel x:Name="FocalContentPanel"
                                     HorizontalAlignment="Center">
                             <StackPanel.RenderTransform>
@@ -172,7 +175,7 @@
                                        TextAlignment="Center"
                                        TextWrapping="Wrap"
                                        MaxWidth="470"
-                                       Margin="0,10,0,0"
+                                       Margin="0,8,0,0"
                                        HorizontalAlignment="Center" />
                         </StackPanel>
 
@@ -180,7 +183,7 @@
                                 Content="Start boost"
                                 Style="{StaticResource PrimaryCtaStyle}"
                                 HorizontalAlignment="Center"
-                                Margin="0,24,0,0"
+                                Margin="0,16,0,0"
                                 Click="OnBoostClick" />
                     </StackPanel>
                 </Grid>
@@ -188,7 +191,7 @@
 
             <!-- Unified Smoked-Glass Telemetry & Target Deck -->
             <Border Grid.Row="2"
-                    Margin="24,0,24,14"
+                    Margin="24,0,24,10"
                     CornerRadius="16"
                     ClipToBounds="True"
                     Background="{StaticResource GlassStripBrush}"
@@ -206,7 +209,6 @@
                         <ColumnDefinition Width="1*" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- Top glass rim highlight -->
                     <Border Grid.Row="0"
                             Grid.ColumnSpan="3"
                             Height="1"
@@ -214,8 +216,7 @@
                             Background="{StaticResource GlassTopSheenBrush}"
                             IsHitTestVisible="False" />
 
-                    <!-- Top-Left: Emulator & Manual Picker -->
-                    <Grid Grid.Row="0" Grid.Column="0" Margin="20,14,18,14">
+                    <Grid Grid.Row="0" Grid.Column="0" Margin="20,12,18,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -225,94 +226,392 @@
                             <TextBlock x:Name="TargetText"
                                        Text="BlueStacks / MSI App Player"
                                        Style="{StaticResource TelemetryValueStyle}"
-                                       Margin="0,4,0,0" />
+                                       Margin="0,3,0,0" />
                         </StackPanel>
                         <Button x:Name="ChoosePlayerButton"
                                 Grid.Column="1"
                                 Content="Choose player…"
                                 Style="{StaticResource GlassButtonStyle}"
-                                Height="32"
-                                Padding="14,0"
+                                Height="30"
+                                Padding="13,0"
                                 VerticalAlignment="Center"
                                 Click="OnChoosePlayerClick" />
                     </Grid>
 
-                    <!-- Vertical Hairline Divider -->
                     <Rectangle Grid.Row="0" Grid.RowSpan="3" Grid.Column="1"
                                Width="1"
                                Fill="{StaticResource HairlineDividerBrush}" />
 
-                    <!-- Top-Right: Virtualization -->
-                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="20,14,20,14" VerticalAlignment="Center">
+                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="20,12,20,12" VerticalAlignment="Center">
                         <TextBlock Text="Virtualization (VT-x / AMD-V)" Style="{StaticResource TelemetryLabelStyle}" />
                         <TextBlock x:Name="VirtualizationText"
                                    Text="Checking…"
                                    Style="{StaticResource TelemetryValueStyle}"
                                    ToolTip="Windows hardware virtualization status. See the README for status meanings."
-                                   Margin="0,4,0,0" />
+                                   Margin="0,3,0,0" />
                     </StackPanel>
 
-                    <!-- Horizontal Hairline Divider -->
                     <Rectangle Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
                                Height="1"
                                Fill="#14FFFFFF" />
 
-                    <!-- Bottom-Left: CPU Scheduling -->
-                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="20,14,18,14" VerticalAlignment="Center">
+                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="20,12,18,12" VerticalAlignment="Center">
                         <TextBlock Text="CPU scheduling" Style="{StaticResource TelemetryLabelStyle}" />
                         <TextBlock x:Name="PriorityText"
                                    Text="Standby"
                                    Style="{StaticResource TelemetryValueStyle}"
-                                   Margin="0,4,0,0" />
+                                   Margin="0,3,0,0" />
                     </StackPanel>
 
-                    <!-- Bottom-Right: Execution Speed -->
-                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="20,14,20,14" VerticalAlignment="Center">
+                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="20,12,20,12" VerticalAlignment="Center">
                         <TextBlock Text="Execution speed" Style="{StaticResource TelemetryLabelStyle}" />
                         <TextBlock x:Name="PowerText"
                                    Text="Standby"
                                    Style="{StaticResource TelemetryValueStyle}"
-                                   Margin="0,4,0,0" />
+                                   Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Temp Cleanup Utility Bar -->
+            <!-- Temp Cleanup Deck (Two Compact Roots + Integrated Eligible Preview) -->
             <Border Grid.Row="3"
-                    Margin="24,0,24,20"
-                    CornerRadius="14"
-                    Background="#8C0D1119"
-                    BorderBrush="#22FFFFFF"
-                    BorderThickness="1"
-                    Padding="20,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                    Margin="24,0,24,16"
+                    CornerRadius="16"
+                    ClipToBounds="True"
+                    Background="{StaticResource TempBarBrush}"
+                    BorderBrush="{StaticResource TempBarEdgeBrush}"
+                    BorderThickness="1">
+                <StackPanel>
+                    <!-- Header -->
+                    <Grid Margin="20,10,18,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                            <TextBlock Text="Temp cleanup"
+                                       FontSize="13.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource InkPrimaryBrush}" />
+                            <TextBlock x:Name="CleanupInfoText"
+                                       Text=".tmp files older than 7 days · Scans nested folders and skips junctions or symlinks."
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource InkSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Button x:Name="CleanButton"
+                                Grid.Column="1"
+                                Content="Scan temp files"
+                                Style="{StaticResource GlassButtonStyle}"
+                                Height="30"
+                                Padding="14,0"
+                                VerticalAlignment="Center"
+                                Click="OnCleanClick" />
+                    </Grid>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="Temp cleanup"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"
-                                   Foreground="{StaticResource InkPrimaryBrush}" />
-                        <TextBlock x:Name="CleanupInfoText"
-                                   Text="Preview .tmp files older than 7 days in your user Temp folder."
-                                   FontSize="12"
+                    <Rectangle Height="1" Fill="#14FFFFFF" />
+
+                    <!-- Compact Row 1: User Temp -->
+                    <StackPanel Margin="20,9,18,9">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="User Temp"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource InkPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Border x:Name="UserContextBadge"
+                                        Grid.Column="1"
+                                        Visibility="Collapsed"
+                                        CornerRadius="5"
+                                        Padding="6,1"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Background="{StaticResource TempBadgeBgBrush}"
+                                        BorderBrush="{StaticResource TempBadgeBorderBrush}"
+                                        BorderThickness="1">
+                                    <TextBlock x:Name="UserContextBadgeText"
+                                               FontSize="10.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                </Border>
+                                <TextBlock x:Name="UserTempPathText"
+                                           Grid.Column="2"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource InkSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"
+                                           Margin="10,0,0,0" />
+                            </Grid>
+                            <Button x:Name="ScanUserButton"
+                                    Grid.Column="1"
+                                    Content="Scan"
+                                    Style="{StaticResource CompactGlassButtonStyle}"
+                                    ToolTip="Scan User Temp only"
+                                    Click="OnScanUserClick" />
+                        </Grid>
+
+                        <Border x:Name="UserScanTrack"
+                                Height="2"
+                                CornerRadius="1"
+                                Margin="0,6,0,0"
+                                Background="#18FFFFFF"
+                                ClipToBounds="True"
+                                Visibility="Collapsed">
+                            <Border x:Name="UserScanSweep"
+                                    Width="120"
+                                    HorizontalAlignment="Left"
+                                    CornerRadius="1">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#007DD3FC" Offset="0" />
+                                        <GradientStop Color="#DD7DD3FC" Offset="0.5" />
+                                        <GradientStop Color="#007DD3FC" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="UserScanSweepX" X="-120" />
+                                </Border.RenderTransform>
+                            </Border>
+                        </Border>
+
+                        <TextBlock x:Name="UserTempSummaryText"
+                                   Text="Ready to scan."
+                                   FontSize="11.5"
                                    Foreground="{StaticResource InkSecondaryBrush}"
-                                   TextTrimming="CharacterEllipsis"
-                                   Margin="0,3,0,0" />
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
                     </StackPanel>
 
-                    <Button x:Name="CleanButton"
-                            Grid.Column="1"
-                            Content="Scan temp files"
-                            Style="{StaticResource GlassButtonStyle}"
-                            Height="34"
-                            Padding="16,0"
-                            VerticalAlignment="Center"
-                            Click="OnCleanClick" />
-                </Grid>
+                    <Rectangle Height="1" Fill="#10FFFFFF" Margin="20,0" />
+
+                    <!-- Compact Row 2: Windows Temp -->
+                    <StackPanel Margin="20,9,18,11">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="Windows Temp"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource InkPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Border x:Name="WinContextBadge"
+                                        Grid.Column="1"
+                                        Visibility="Collapsed"
+                                        CornerRadius="5"
+                                        Padding="6,1"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Background="{StaticResource TempBadgeBgBrush}"
+                                        BorderBrush="{StaticResource TempBadgeBorderBrush}"
+                                        BorderThickness="1">
+                                    <TextBlock x:Name="WinContextBadgeText"
+                                               FontSize="10.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                </Border>
+                                <TextBlock x:Name="WinTempPathText"
+                                           Grid.Column="2"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource InkSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"
+                                           Margin="10,0,0,0" />
+                            </Grid>
+                            <Button x:Name="ScanWinButton"
+                                    Grid.Column="1"
+                                    Content="Scan"
+                                    Style="{StaticResource CompactGlassButtonStyle}"
+                                    ToolTip="Scan Windows Temp only"
+                                    Click="OnScanWinClick" />
+                        </Grid>
+
+                        <Border x:Name="WinScanTrack"
+                                Height="2"
+                                CornerRadius="1"
+                                Margin="0,6,0,0"
+                                Background="#18FFFFFF"
+                                ClipToBounds="True"
+                                Visibility="Collapsed">
+                            <Border x:Name="WinScanSweep"
+                                    Width="120"
+                                    HorizontalAlignment="Left"
+                                    CornerRadius="1">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#007DD3FC" Offset="0" />
+                                        <GradientStop Color="#DD7DD3FC" Offset="0.5" />
+                                        <GradientStop Color="#007DD3FC" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="WinScanSweepX" X="-120" />
+                                </Border.RenderTransform>
+                            </Border>
+                        </Border>
+
+                        <TextBlock x:Name="WinTempSummaryText"
+                                   Text="Ready to scan."
+                                   FontSize="11.5"
+                                   Foreground="{StaticResource InkSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <!-- Integrated Eligible Preview & Selection Drawer -->
+                    <Border x:Name="CleanupPreviewPanel"
+                            Visibility="Collapsed"
+                            Background="{StaticResource TempPreviewBgBrush}"
+                            BorderBrush="#14FFFFFF"
+                            BorderThickness="0,1,0,0"
+                            Padding="20,10,18,12">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="PreviewHeaderText"
+                                           Grid.Column="0"
+                                           Text="Eligible files (select items to clean)"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource InkSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button x:Name="SelectAllButton"
+                                            Content="Select all"
+                                            Style="{StaticResource CompactGlassButtonStyle}"
+                                            Margin="0,0,6,0"
+                                            Click="OnSelectAllTempClick" />
+                                    <Button x:Name="ClearSelectionButton"
+                                            Content="Clear"
+                                            Style="{StaticResource CompactGlassButtonStyle}"
+                                            Click="OnClearTempSelectionClick" />
+                                </StackPanel>
+                            </Grid>
+
+                            <ListBox x:Name="EligibleFilesList"
+                                     MaxHeight="98"
+                                     Margin="0,6,0,8"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="4,4" />
+                                        <Setter Property="Margin" Value="0,1" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="RowBg"
+                                                            CornerRadius="7"
+                                                            Background="{TemplateBinding Background}"
+                                                            Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="RowBg" Property="Background" Value="#10FFFFFF" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox Grid.Column="0"
+                                                      Style="{StaticResource GlassItemCheckBoxStyle}"
+                                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                      Margin="0,0,10,0" />
+                                            <Border Grid.Column="1"
+                                                    CornerRadius="4"
+                                                    Padding="6,1"
+                                                    Margin="0,0,10,0"
+                                                    VerticalAlignment="Center"
+                                                    Background="#14FFFFFF"
+                                                    BorderBrush="#22FFFFFF"
+                                                    BorderThickness="1">
+                                                <TextBlock Text="{Binding LocationLabel}"
+                                                           FontSize="10"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource InkSecondaryBrush}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding DisplayPath}"
+                                                       ToolTip="{Binding FullPath}"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource InkPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="3"
+                                                       Text="{Binding DisplaySize}"
+                                                       FontSize="11.5"
+                                                       Foreground="{StaticResource InkSecondaryBrush}"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="SelectionSummaryText"
+                                           Grid.Column="0"
+                                           Text="0 selected (0 B)"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           Foreground="{StaticResource InkPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button x:Name="CleanSelectedButton"
+                                        Grid.Column="1"
+                                        Content="Clean"
+                                        Style="{StaticResource PrimaryCtaStyle}"
+                                        Height="32"
+                                        MinWidth="112"
+                                        Padding="18,0"
+                                        FontSize="12.5"
+                                        IsEnabled="False"
+                                        Click="OnCleanSelectedClick" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
             </Border>
         </Grid>
     </Border>

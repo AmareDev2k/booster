@@ -3,6 +3,7 @@ setlocal enableextensions
 pushd "%~dp0" || exit /b 1
 
 set "CONFIG=Release"
+set "DEBUG_REQ=0"
 set "PROTECT=false"
 set "BATCH=0"
 
@@ -10,6 +11,7 @@ set "BATCH=0"
 if "%~1"=="" goto :args_done
 if /i "%~1"=="--debug" (
     set "CONFIG=Debug"
+    set "DEBUG_REQ=1"
     shift
     goto :parse_args
 )
@@ -30,6 +32,12 @@ popd
 exit /b 1
 
 :args_done
+if "%DEBUG_REQ%"=="1" if /i "%PROTECT%"=="true" (
+    echo --debug and --protected cannot be combined. Protected builds target Release only.
+    echo Usage: build.cmd [--debug] [--protected] [--batch]
+    popd
+    exit /b 1
+)
 set "MSBUILD="
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if exist "%VSWHERE%" (
